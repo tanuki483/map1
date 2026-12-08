@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>マルチQR高速データ転送ツール (FEC搭載 MQF1)</title>
+  <title>マルチQR高速データ転送ツール (MQ2 / FEC)</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- QRコード生成ライブラリ (qrcode-generator) -->
@@ -44,176 +44,206 @@
   <!-- トースト通知コンテナ -->
   <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
 
-  <!-- ヘッダー & モード切替タブ -->
-  <header class="bg-slate-900/90 border-b border-slate-800 sticky top-0 z-30 backdrop-blur">
-    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold text-xs tracking-tighter">
-          FEC
+  <!-- ヘッダー & モード切替 -->
+  <header class="bg-slate-900/95 border-b border-slate-800 sticky top-0 z-30 backdrop-blur">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col md:flex-row items-center justify-between gap-3">
+      <div class="flex items-center gap-3 w-full md:w-auto">
+        <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-black text-xs tracking-tight shrink-0">
+          MQ2
         </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">マルチQR高速データ転送ツール</h1>
-            <span id="fecSelfTestBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700">
-              GF(256) 検証中...
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-white truncate">マルチQR高速データ転送ツール</h1>
+            <span id="fecSelfTestBadge" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700">
+              FEC自己テスト: 検証中...
+            </span>
+            <span id="decoderEngineBadge" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700">
+              読取エンジン確認中...
             </span>
           </div>
-          <p class="text-xs text-slate-400">MQF1 プロトコル / コーシーRS消失訂正・完全ローカル処理</p>
+          <p class="text-xs text-slate-400 mt-0.5">MQ2 / Base64URL + CRC-32 + GF(256)コーシーRS符号・完全ローカル完結</p>
         </div>
       </div>
 
-      <!-- タブ切替 -->
-      <nav class="flex bg-slate-950 p-1 rounded-xl border border-slate-800 w-full sm:w-auto">
+      <!-- モード切替タブ -->
+      <nav class="flex bg-slate-950 p-1 rounded-xl border border-slate-800 w-full md:w-auto shrink-0">
         <button id="tabEncoder" type="button"
-          class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-emerald-600 text-white shadow">
-          送信モード（録画用出力）
+          class="flex-1 md:flex-none px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-emerald-600 text-white shadow cursor-pointer">
+          送信モード（録画出力）
         </button>
         <button id="tabDecoder" type="button"
-          class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-400 hover:text-white">
-          受信モード（MP4から復元）
+          class="flex-1 md:flex-none px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-400 hover:text-white cursor-pointer">
+          受信モード（MP4復元）
         </button>
       </nav>
     </div>
   </header>
 
-  <!-- メインコンテンツ -->
-  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+  <!-- メイン領域 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
 
     <!-- ==================== 送信モード (Encoder) ==================== -->
     <section id="encoderSection" class="space-y-6">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
-        <!-- 左カラム：ファイル選択 & 設定 -->
+        <!-- 左カラム：ファイル選択 & プリセット & 詳細設定 -->
         <div class="lg:col-span-7 space-y-5">
 
           <!-- 1. ファイル選択 -->
           <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
             <h2 class="text-sm font-bold text-slate-200 flex items-center gap-2">
               <span class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 text-xs flex items-center justify-center">1</span>
-              送信するファイルを選択
+              送信ファイルを選択
             </h2>
 
             <div id="encDropZone"
-              class="border-2 border-dashed border-slate-700 hover:border-emerald-500 rounded-xl p-6 text-center cursor-pointer transition-colors bg-slate-950/50">
+              class="border-2 border-dashed border-slate-700 hover:border-emerald-500 rounded-xl p-6 text-center cursor-pointer transition-colors bg-slate-950/60">
               <input id="encFileInput" type="file" class="hidden" />
-              <p class="text-sm font-medium text-slate-200">ここにファイルをドラッグ＆ドロップ、またはクリックして選択</p>
-              <p class="text-xs text-slate-400 mt-1">PDF・ZIP・テキストなど任意のファイルに対応（42MB等の大容量も省メモリ処理）</p>
+              <p class="text-sm font-medium text-slate-200">ファイルをドラッグ＆ドロップ、またはクリックして選択</p>
+              <p class="text-xs text-slate-400 mt-1">3MB〜42MB等の大容量ファイルに対応（16ブロック単位オンデマンドFEC生成）</p>
             </div>
 
-            <!-- 選択ファイル情報 -->
+            <!-- ファイル情報表示 -->
             <div id="encFileInfo" class="hidden bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2 text-xs">
               <div class="flex justify-between gap-2">
-                <span class="text-slate-400">ファイル名:</span>
+                <span class="text-slate-400 shrink-0">ファイル名:</span>
                 <span id="encFileName" class="font-semibold text-white truncate"></span>
               </div>
               <div class="flex justify-between gap-2">
-                <span class="text-slate-400">元のサイズ:</span>
+                <span class="text-slate-400 shrink-0">元サイズ:</span>
                 <span id="encFileSize" class="font-mono text-slate-200"></span>
               </div>
               <div class="flex justify-between gap-2">
-                <span class="text-slate-400">送信サイズ:</span>
+                <span class="text-slate-400 shrink-0">送信ペイロード:</span>
                 <span id="encPayloadSize" class="font-mono text-emerald-400"></span>
               </div>
-              <div class="flex flex-col gap-1 pt-1 border-t border-slate-800">
-                <span class="text-slate-400">SHA-256 ハッシュ（元ファイル）:</span>
+              <div class="flex justify-between gap-2">
+                <span class="text-slate-400 shrink-0">セッションID:</span>
+                <span id="encSessionId" class="font-mono text-sky-400"></span>
+              </div>
+              <div class="flex flex-col gap-1 pt-1.5 border-t border-slate-800">
+                <span class="text-slate-400">SHA-256（元ファイル検証用）:</span>
                 <span id="encFileHash" class="font-mono text-[11px] text-amber-300 break-all"></span>
               </div>
             </div>
-          </div>
 
-          <!-- 2. 録画・FEC出力設定 -->
-          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
-            <h2 class="text-sm font-bold text-slate-200 flex items-center gap-2">
-              <span class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 text-xs flex items-center justify-center">2</span>
-              QR・消失訂正（FEC）設定
-            </h2>
-
-            <!-- 自動gzip圧縮 -->
+            <!-- 自動gzip圧縮トグル -->
             <div class="flex items-start justify-between gap-4 bg-slate-950/60 border border-slate-800 rounded-xl p-3.5">
               <div>
                 <label for="encGzip" class="text-sm font-semibold text-slate-200 cursor-pointer">自動 gzip 圧縮 (CompressionStream)</label>
                 <p class="text-xs text-slate-400 mt-0.5">
-                  テキストや文書は大幅に縮小されます。<span class="text-amber-400">※画像PDFやZIPは縮みにくいためOFF推奨</span>
+                  テキスト・JSON・CSV等は大幅に縮小します。<span class="text-amber-400 font-medium">※画像PDFやZIPはほぼ縮まないためOFF推奨</span>
                 </p>
               </div>
-              <input id="encGzip" type="checkbox" class="mt-1 w-5 h-5 accent-emerald-500 rounded cursor-pointer" />
+              <input id="encGzip" type="checkbox" class="mt-1 w-5 h-5 accent-emerald-500 rounded cursor-pointer shrink-0" />
+            </div>
+          </div>
+
+          <!-- 2. プリセット & 詳細設定 -->
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-sm font-bold text-slate-200 flex items-center gap-2">
+                <span class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 text-xs flex items-center justify-center">2</span>
+                録画プリセット & 詳細パラメータ
+              </h2>
+              <span id="encKmBadge" class="text-xs font-mono px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-700 text-emerald-400">
+                K=20 / M=4 (冗長20%)
+              </span>
             </div>
 
-            <!-- 各種セレクト -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- プリセットボタン -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <button type="button" data-preset="1080p_stable"
+                class="preset-btn text-left p-3 rounded-xl border border-emerald-500/70 bg-emerald-950/30 hover:bg-emerald-950/50 transition-all cursor-pointer">
+                <div class="text-xs font-bold text-emerald-300">GC515BK 1080p 安定（推奨）</div>
+                <div class="text-[11px] font-mono text-slate-400 mt-1">3×2 / 320B / M / 3fps / K20+M4</div>
+              </button>
+              <button type="button" data-preset="1080p_fast"
+                class="preset-btn text-left p-3 rounded-xl border border-slate-700 bg-slate-950/60 hover:border-slate-500 transition-all cursor-pointer">
+                <div class="text-xs font-bold text-slate-200">GC515BK 1080p 高速</div>
+                <div class="text-[11px] font-mono text-slate-400 mt-1">3×2 / 450B / L / 4fps / K30+M6</div>
+              </button>
+              <button type="button" data-preset="4k_fast"
+                class="preset-btn text-left p-3 rounded-xl border border-slate-700 bg-slate-950/60 hover:border-slate-500 transition-all cursor-pointer">
+                <div class="text-xs font-bold text-slate-200">GC515BK 4K 高速</div>
+                <div class="text-[11px] font-mono text-slate-400 mt-1">4×2 / 450B / M / 4fps / K30+M6</div>
+              </button>
+            </div>
+
+            <!-- 詳細設定グリッド -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3.5 pt-1">
               <div>
-                <label for="encLayout" class="block text-xs font-medium text-slate-400 mb-1.5">グリッド配置</label>
-                <select id="encLayout" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
-                  <option value="2x2">2×2 (4枚・高安定)</option>
-                  <option value="3x2" selected>3×2 (6枚・1080p標準)</option>
-                  <option value="4x2">4×2 (8枚・4K向け)</option>
+                <label for="encLayout" class="block text-xs font-medium text-slate-400 mb-1">グリッド配置</label>
+                <select id="encLayout" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+                  <option value="2x2">2×2 (4枚)</option>
+                  <option value="3x2" selected>3×2 (6枚)</option>
+                  <option value="4x2">4×2 (8枚)</option>
                 </select>
               </div>
 
               <div>
-                <label for="encChunkSize" class="block text-xs font-medium text-slate-400 mb-1.5">1枚あたりのデータ量</label>
-                <select id="encChunkSize" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
-                  <option value="300">300 B</option>
-                  <option value="350" selected>350 B（推奨）</option>
-                  <option value="500">500 B</option>
-                  <option value="650">650 B</option>
-                </select>
+                <label for="encShardSize" class="block text-xs font-medium text-slate-400 mb-1">シャードサイズ (B)</label>
+                <input id="encShardSize" type="number" min="100" max="800" step="10" value="320"
+                  class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-emerald-500" />
               </div>
 
               <div>
-                <label for="encEcLevel" class="block text-xs font-medium text-slate-400 mb-1.5">QR 誤り訂正レベル</label>
-                <select id="encEcLevel" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+                <label for="encEcLevel" class="block text-xs font-medium text-slate-400 mb-1">QR誤り訂正</label>
+                <select id="encEcLevel" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
                   <option value="L">L (7%)</option>
-                  <option value="M" selected>M (15%・推奨)</option>
+                  <option value="M" selected>M (15%)</option>
                   <option value="Q">Q (25%)</option>
                 </select>
               </div>
 
               <div>
-                <label for="encFps" class="block text-xs font-medium text-slate-400 mb-1.5">表示フレームレート</label>
-                <select id="encFps" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
-                  <option value="2">2 fps</option>
-                  <option value="3" selected>3 fps（推奨）</option>
-                  <option value="4">4 fps</option>
-                  <option value="5">5 fps</option>
-                </select>
+                <label for="encFps" class="block text-xs font-medium text-slate-400 mb-1">表示 FPS</label>
+                <input id="encFps" type="number" min="1" max="15" step="0.5" value="3"
+                  class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-emerald-500" />
               </div>
 
               <div>
-                <label for="encFecRate" class="block text-xs font-medium text-slate-400 mb-1.5">FEC 冗長率（自動復元耐性）</label>
-                <select id="encFecRate" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
-                  <option value="0">0% (なし)</option>
+                <label for="encBlockK" class="block text-xs font-medium text-slate-400 mb-1">データシャード数 (K)</label>
+                <input id="encBlockK" type="number" min="5" max="120" step="1" value="20"
+                  class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-emerald-500" />
+              </div>
+
+              <div>
+                <label for="encFecRate" class="block text-xs font-medium text-slate-400 mb-1">FEC 冗長率</label>
+                <select id="encFecRate" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+                  <option value="0">0% (パリティなし)</option>
+                  <option value="0.10">10%</option>
                   <option value="0.15">15%</option>
-                  <option value="0.20" selected>20%（推奨・数%〜15%欠損を吸収）</option>
+                  <option value="0.20" selected>20%（推奨）</option>
+                  <option value="0.25">25%</option>
                   <option value="0.30">30%（高耐性）</option>
                 </select>
               </div>
+            </div>
 
-              <div>
-                <label for="encBlockSize" class="block text-xs font-medium text-slate-400 mb-1.5">ブロックサイズ (K)</label>
-                <select id="encBlockSize" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
-                  <option value="20">20 シャード</option>
-                  <option value="30" selected>30 シャード（推奨）</option>
-                  <option value="50">50 シャード</option>
-                </select>
+            <!-- インターリーブ & ループ -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="flex items-start justify-between gap-3 bg-slate-950/60 border border-slate-800 rounded-xl p-3">
+                <div>
+                  <label for="encInterleave" class="text-xs font-semibold text-slate-200 cursor-pointer">インターリーブ送信（16ブロック単位）</label>
+                  <p class="text-[11px] text-slate-400 mt-0.5">一時的な映像乱れによる連続欠損を分散</p>
+                </div>
+                <input id="encInterleave" type="checkbox" checked class="mt-0.5 w-4 h-4 accent-emerald-500 cursor-pointer shrink-0" />
+              </div>
+
+              <div class="flex items-start justify-between gap-3 bg-slate-950/60 border border-slate-800 rounded-xl p-3">
+                <div>
+                  <label for="encLoop" class="text-xs font-semibold text-slate-200 cursor-pointer">ループ再生</label>
+                  <p class="text-[11px] text-slate-400 mt-0.5">末尾まで投影したら先頭から繰り返す</p>
+                </div>
+                <input id="encLoop" type="checkbox" checked class="mt-0.5 w-4 h-4 accent-emerald-500 cursor-pointer shrink-0" />
               </div>
             </div>
 
-            <!-- インターリーブ送信 -->
-            <div class="flex items-start justify-between gap-4 bg-slate-950/60 border border-slate-800 rounded-xl p-3.5">
-              <div>
-                <label for="encInterleave" class="text-sm font-semibold text-slate-200 cursor-pointer">インターリーブ送信（バースト欠損対策）</label>
-                <p class="text-xs text-slate-400 mt-0.5">
-                  最大16ブロックを横断してシャードを分散投影し、一瞬の映像乱れで特定ブロックが集中欠損するのを防ぎます。
-                </p>
-              </div>
-              <input id="encInterleave" type="checkbox" checked class="mt-1 w-5 h-5 accent-emerald-500 rounded cursor-pointer" />
-            </div>
-
-            <!-- 送信対象ブロック -->
+            <!-- 送信対象ブロック選択（分割録画・再送） -->
             <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-4 space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="text-xs font-semibold text-slate-300">送信対象モード（分割録画・不足ブロック再送）</span>
+                <span class="text-xs font-semibold text-slate-300">送信対象ブロック（分割録画・不足再送）</span>
                 <div class="flex flex-wrap gap-3 text-xs">
                   <label class="flex items-center gap-1.5 cursor-pointer">
                     <input type="radio" name="encRangeMode" value="all" checked class="accent-emerald-500" />
@@ -225,7 +255,7 @@
                   </label>
                   <label class="flex items-center gap-1.5 cursor-pointer">
                     <input type="radio" name="encRangeMode" value="list" class="accent-emerald-500" />
-                    <span>不足ブロック再送</span>
+                    <span>不足ブロック番号リスト</span>
                   </label>
                 </div>
               </div>
@@ -233,47 +263,38 @@
               <!-- 範囲指定 -->
               <div id="encRangeInputs" class="hidden grid grid-cols-2 gap-3">
                 <div>
-                  <label class="block text-[11px] text-slate-400 mb-1">開始ブロック番号 (0〜)</label>
+                  <label for="encRangeStart" class="block text-[11px] text-slate-400 mb-1">開始ブロック番号 (0〜)</label>
                   <input id="encRangeStart" type="number" min="0" value="0"
                     class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-sm font-mono text-white" />
                 </div>
                 <div>
-                  <label class="block text-[11px] text-slate-400 mb-1">終了ブロック番号</label>
+                  <label for="encRangeEnd" class="block text-[11px] text-slate-400 mb-1">終了ブロック番号</label>
                   <input id="encRangeEnd" type="number" min="0" value="0"
                     class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-sm font-mono text-white" />
                 </div>
               </div>
 
-              <!-- 不足ブロックリスト -->
+              <!-- 不足ブロック番号リスト -->
               <div id="encListInputWrap" class="hidden space-y-1">
-                <label class="block text-[11px] text-slate-400">カンマ区切りで入力（例: 3, 12, 45）</label>
+                <label for="encBlockList" class="block text-[11px] text-slate-400">カンマ・ハイフン区切り対応（例: 0, 3-5, 12, 20-25）</label>
                 <textarea id="encBlockList" rows="2" placeholder="受信側でコピーした不足ブロック番号を貼り付け..."
                   class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-emerald-500"></textarea>
               </div>
             </div>
-
-            <!-- ループ再生 -->
-            <div class="flex items-center justify-between bg-slate-950/60 border border-slate-800 rounded-xl px-4 py-3">
-              <div>
-                <label for="encLoop" class="text-sm font-medium text-slate-200 cursor-pointer">ループ再生</label>
-                <p class="text-xs text-slate-400">末尾まで投影したら先頭から繰り返します</p>
-              </div>
-              <input id="encLoop" type="checkbox" checked class="w-5 h-5 accent-emerald-500 rounded cursor-pointer" />
-            </div>
           </div>
         </div>
 
-        <!-- 右カラム：見積もり & 開始ボタン -->
+        <!-- 右カラム：見積もり・ローカル自己検証・開始ボタン -->
         <div class="lg:col-span-5 space-y-5">
           <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-5 sticky top-20">
             <h2 class="text-sm font-bold text-slate-200 flex items-center gap-2">
               <span class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 text-xs flex items-center justify-center">3</span>
-              転送見積もり & 全画面投影
+              転送見積もり & 投影開始
             </h2>
 
             <div class="grid grid-cols-2 gap-3">
               <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5">
-                <p class="text-[11px] text-slate-400">予想実効速度（データ分）</p>
+                <p class="text-[11px] text-slate-400">実効転送速度（データ分）</p>
                 <p id="estSpeed" class="text-xl font-bold font-mono text-emerald-400 mt-1">-- KB/s</p>
               </div>
               <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5">
@@ -281,37 +302,49 @@
                 <p id="estTime" class="text-xl font-bold font-mono text-sky-400 mt-1">--:--</p>
               </div>
               <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5">
-                <p class="text-[11px] text-slate-400">総データシャード数</p>
-                <p id="estDataShards" class="text-lg font-bold font-mono text-slate-200 mt-1">0</p>
-              </div>
-              <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5">
-                <p class="text-[11px] text-slate-400">総パリティシャード数</p>
-                <p id="estParityShards" class="text-lg font-bold font-mono text-cyan-400 mt-1">0</p>
+                <p class="text-[11px] text-slate-400">総フレーム数</p>
+                <p id="estFrames" class="text-lg font-bold font-mono text-slate-200 mt-1">0</p>
               </div>
               <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5">
                 <p class="text-[11px] text-slate-400">総ブロック数 (対象)</p>
                 <p id="estBlocks" class="text-lg font-bold font-mono text-slate-200 mt-1">0</p>
               </div>
               <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5">
-                <p class="text-[11px] text-slate-400">投影フレーム数</p>
-                <p id="estFrames" class="text-lg font-bold font-mono text-slate-200 mt-1">0</p>
+                <p class="text-[11px] text-slate-400">データシャード数</p>
+                <p id="estDataShards" class="text-base font-bold font-mono text-slate-300 mt-1">0</p>
+              </div>
+              <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5">
+                <p class="text-[11px] text-slate-400">パリティシャード数</p>
+                <p id="estParityShards" class="text-base font-bold font-mono text-cyan-400 mt-1">0</p>
               </div>
             </div>
 
+            <!-- 投影時の案内 -->
             <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3.5 text-xs text-slate-400 space-y-1.5 leading-relaxed">
-              <p class="font-semibold text-slate-300">GC515BK 録画時のポイント</p>
+              <p class="font-semibold text-slate-300">GC515BK 録画のコツ</p>
               <ul class="list-disc list-inside space-y-1">
-                <li>OSのディスプレイ拡大縮小は <strong>100%</strong> にしてください。</li>
-                <li>「送信開始」を押すと全画面になり、3秒カウントダウン後に投影開始します。</li>
-                <li>メタデータは先頭・末尾および10フレームごとに自動挿入されます。</li>
-                <li><kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-200">Space</kbd> で一時停止、<kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-200">ESC</kbd> で終了。</li>
+                <li>送信PCのディスプレイ拡大縮小は <strong>100%</strong> 推奨です。</li>
+                <li>投影中は純白背景（#FFFFFF）＋純黒QRでコントラストを最大化します。</li>
+                <li>Manifestは先頭・末尾および <strong>15フレームごと</strong> に自動挿入されるため、録画ボタンの押し遅れを吸収できます。</li>
+                <li><kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-200">Space</kbd> 一時停止 / <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-200">ESC</kbd> 終了</li>
               </ul>
             </div>
 
-            <button id="btnStartEncode" type="button" disabled
-              class="w-full py-3.5 px-5 rounded-xl font-bold text-base transition-all bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-800 disabled:text-slate-500 text-white shadow-lg shadow-emerald-900/20 cursor-pointer disabled:cursor-not-allowed">
-              全画面でQR投影を開始
-            </button>
+            <!-- メインアクションボタン -->
+            <div class="space-y-2.5">
+              <button id="btnStartEncode" type="button" disabled
+                class="w-full py-3.5 px-5 rounded-xl font-bold text-base transition-all bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-800 disabled:text-slate-500 text-white shadow-lg shadow-emerald-900/20 cursor-pointer disabled:cursor-not-allowed">
+                全画面でQR投影を開始
+              </button>
+
+              <button id="btnLocalSelfTest" type="button"
+                class="w-full py-2.5 px-4 rounded-xl font-semibold text-xs sm:text-sm transition-all bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sky-300 cursor-pointer">
+                ローカル自己検証（描画 → デコード → FEC復元テスト）
+              </button>
+            </div>
+
+            <!-- ローカル自己検証結果表示 -->
+            <div id="localTestResult" class="hidden rounded-xl border p-3.5 text-xs space-y-1.5 font-mono"></div>
           </div>
         </div>
       </div>
@@ -321,98 +354,159 @@
     <section id="decoderSection" class="hidden space-y-6">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
-        <!-- 左カラム：動画読み込み・設定・プレビュー -->
+        <!-- 左カラム：動画読込・解析モード・グリッド調整・プレビュー -->
         <div class="lg:col-span-7 space-y-5">
 
-          <!-- 1. 動画読み込み -->
+          <!-- 1. 動画読み込み & 解析モード -->
           <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
             <div class="flex items-center justify-between gap-2">
               <h2 class="text-sm font-bold text-slate-200 flex items-center gap-2">
                 <span class="w-6 h-6 rounded-full bg-sky-500/20 text-sky-400 text-xs flex items-center justify-center">1</span>
-                録画ファイル（MP4 / fMP4 / WebM）を読み込む
+                録画ファイル読み込み & 解析設定
               </h2>
               <button id="btnResetDecoder" type="button"
-                class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-600/80 text-slate-300 hover:text-white transition-colors">
-                リセット
+                class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-600/80 text-slate-300 hover:text-white transition-colors cursor-pointer">
+                セッションリセット
               </button>
             </div>
 
             <div id="decDropZone"
-              class="border-2 border-dashed border-slate-700 hover:border-sky-500 rounded-xl p-5 text-center cursor-pointer transition-colors bg-slate-950/50">
-              <input id="decFileInput" type="file" accept="video/*,.mp4,.m4v,.webm,.mov" multiple class="hidden" />
-              <p class="text-sm font-medium text-slate-200">動画ファイルをドラッグ＆ドロップ、またはクリック（複数・追加読み込み対応）</p>
-              <p class="text-xs text-slate-400 mt-1">分割録画や不足ブロック再送のMP4を後から追加ドロップして自動結合できます</p>
+              class="border-2 border-dashed border-slate-700 hover:border-sky-500 rounded-xl p-5 text-center cursor-pointer transition-colors bg-slate-950/60">
+              <input id="decFileInput" type="file" accept="video/*,.mp4,.m4v,.mov,.webm" multiple class="hidden" />
+              <p class="text-sm font-medium text-slate-200">MP4 / fMP4 / MOV ファイルをドラッグ＆ドロップ、またはクリック</p>
+              <p class="text-xs text-slate-400 mt-1">複数ファイル同時・分割録画や再送動画の追加ドロップに対応（既存セッションへ自動マージ）</p>
             </div>
 
-            <!-- 解析設定 -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- 解析モード切替 -->
+            <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3.5 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-semibold text-slate-300">解析モード</span>
+                <div class="flex flex-wrap gap-4 text-xs">
+                  <label class="flex items-center gap-1.5 cursor-pointer">
+                    <input type="radio" name="decMode" value="seek" checked class="accent-sky-500" />
+                    <span class="font-medium text-slate-200">精密シーク解析（推奨）</span>
+                  </label>
+                  <label class="flex items-center gap-1.5 cursor-pointer">
+                    <input type="radio" name="decMode" value="play" class="accent-sky-500" />
+                    <span class="font-medium text-slate-200">連続再生解析（長尺向け高速）</span>
+                  </label>
+                </div>
+              </div>
+
+              <!-- 精密シーク設定 -->
+              <div id="decSeekOptions" class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center pt-1">
+                <div>
+                  <label for="decSeekStep" class="flex justify-between text-xs text-slate-400 mb-1">
+                    <span>シーク間隔 (0.05〜0.50秒)</span>
+                    <span id="decSeekStepVal" class="font-mono text-sky-400">0.15 秒</span>
+                  </label>
+                  <input id="decSeekStep" type="range" min="0.05" max="0.50" step="0.01" value="0.15"
+                    class="w-full accent-sky-500 cursor-pointer" />
+                </div>
+                <div class="flex items-center justify-between bg-slate-900 border border-slate-800 rounded-lg px-3 py-2">
+                  <div>
+                    <label for="decSmartSkip" class="text-xs font-medium text-slate-200 cursor-pointer">既完了ブロック高速スキップ</label>
+                    <p class="text-[10px] text-slate-400">完了済み領域が連続したら自動加速</p>
+                  </div>
+                  <input id="decSmartSkip" type="checkbox" checked class="w-4 h-4 accent-sky-500 cursor-pointer" />
+                </div>
+              </div>
+
+              <!-- 連続再生設定 -->
+              <div id="decPlayOptions" class="hidden flex flex-wrap items-center justify-between gap-3 pt-1">
+                <span class="text-xs text-slate-400">requestVideoFrameCallback で連続サンプリングします</span>
+                <div class="flex items-center gap-2">
+                  <label for="decPlayRate" class="text-xs text-slate-300">再生速度:</label>
+                  <select id="decPlayRate" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs font-mono text-white">
+                    <option value="1">1x（最高精度）</option>
+                    <option value="2" selected>2x（標準高速）</option>
+                    <option value="4">4x（超高速）</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- グリッド & マージン調整 -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label for="decLayout" class="block text-xs font-medium text-slate-400 mb-1.5">読み取りグリッド配置</label>
-                <select id="decLayout" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-sky-500">
+                <label for="decLayout" class="block text-xs font-medium text-slate-400 mb-1">グリッド配置 (列×行)</label>
+                <select id="decLayout" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500">
                   <option value="2x2">2×2 (4枚)</option>
-                  <option value="3x2" selected>3×2 (6枚・標準)</option>
+                  <option value="3x2" selected>3×2 (6枚)</option>
                   <option value="4x2">4×2 (8枚)</option>
                 </select>
               </div>
               <div>
-                <label for="decStep" class="block text-xs font-medium text-slate-400 mb-1.5">シーク間隔</label>
-                <select id="decStep" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-sky-500">
-                  <option value="0.08">0.08 秒（超精密）</option>
-                  <option value="0.10">0.10 秒（高精度）</option>
-                  <option value="0.15" selected>0.15 秒（標準）</option>
-                  <option value="0.20">0.20 秒（高速）</option>
-                </select>
+                <label for="decMarginPct" class="flex justify-between text-xs font-medium text-slate-400 mb-1">
+                  <span>外周マージン</span>
+                  <span id="decMarginPctVal" class="font-mono text-sky-400">2%</span>
+                </label>
+                <input id="decMarginPct" type="range" min="0" max="15" step="0.5" value="2"
+                  class="w-full accent-sky-500 mt-1.5 cursor-pointer" />
+              </div>
+              <div>
+                <label for="decBottomBarPct" class="flex justify-between text-xs font-medium text-slate-400 mb-1">
+                  <span>下部バー除外</span>
+                  <span id="decBottomBarPctVal" class="font-mono text-sky-400">3%</span>
+                </label>
+                <input id="decBottomBarPct" type="range" min="0" max="12" step="0.5" value="3"
+                  class="w-full accent-sky-500 mt-1.5 cursor-pointer" />
               </div>
             </div>
 
-            <!-- 動画シーク進捗バー -->
-            <div class="space-y-1.5">
-              <div class="flex justify-between text-xs font-mono">
-                <span id="decStatusText" class="text-slate-400 truncate">待機中</span>
+            <!-- 動画進捗バー & 操作 -->
+            <div class="space-y-2">
+              <div class="flex justify-between text-xs font-mono gap-2">
+                <span id="decStatusText" class="text-slate-300 truncate">待機中</span>
                 <span id="decVideoTime" class="text-sky-400 shrink-0">0.00s / 0.00s</span>
               </div>
-              <div class="w-full h-2 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
+              <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
                 <div id="decSeekBar" class="h-full bg-sky-500 transition-all duration-100" style="width: 0%"></div>
               </div>
-            </div>
-
-            <!-- コントロール -->
-            <div class="flex flex-wrap items-center gap-2">
-              <button id="btnPauseDecode" type="button" disabled
-                class="px-4 py-2 rounded-xl text-sm font-semibold bg-amber-600 hover:bg-amber-500 disabled:bg-slate-800 disabled:text-slate-500 text-white transition-colors">
-                一時停止
-              </button>
-              <button id="btnCancelDecode" type="button" disabled
-                class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-500 disabled:bg-slate-800 disabled:text-slate-500 text-white transition-colors">
-                解析キャンセル
-              </button>
+              <div class="flex flex-wrap items-center gap-2 pt-1">
+                <button id="btnPauseDecode" type="button" disabled
+                  class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-amber-600 hover:bg-amber-500 disabled:bg-slate-800 disabled:text-slate-500 text-white transition-colors cursor-pointer disabled:cursor-not-allowed">
+                  一時停止
+                </button>
+                <button id="btnCancelDecode" type="button" disabled
+                  class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-rose-600 hover:bg-rose-500 disabled:bg-slate-800 disabled:text-slate-500 text-white transition-colors cursor-pointer disabled:cursor-not-allowed">
+                  解析中止
+                </button>
+              </div>
             </div>
           </div>
 
-          <!-- 2. リアルタイム解析プレビュー -->
+          <!-- 2. 解析プレビュー -->
           <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
-            <h2 class="text-sm font-bold text-slate-200">解析プレビュー（緑枠＝認識 / 赤枠＝未検出）</h2>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-sm font-bold text-slate-200">解析プレビュー & グリッドオーバーレイ</h2>
+              <div class="flex items-center gap-3 text-[11px] font-medium">
+                <span class="flex items-center gap-1 text-emerald-400"><i class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></i>新規成功</span>
+                <span class="flex items-center gap-1 text-blue-400"><i class="w-2.5 h-2.5 rounded-sm bg-blue-500 inline-block"></i>既取得</span>
+                <span class="flex items-center gap-1 text-rose-400"><i class="w-2.5 h-2.5 rounded-sm bg-rose-500 inline-block"></i>読取失敗</span>
+              </div>
+            </div>
             <div class="relative w-full aspect-video bg-black rounded-xl overflow-hidden border border-slate-800 flex items-center justify-center">
               <canvas id="decPreviewCanvas" class="w-full h-full object-contain"></canvas>
-              <div id="decPreviewPlaceholder" class="absolute inset-0 flex items-center justify-center text-xs text-slate-500">
-                動画を読み込むと解析フレームがここに表示されます
+              <div id="decPreviewPlaceholder" class="absolute inset-0 flex items-center justify-center text-xs text-slate-500 px-4 text-center">
+                動画ファイルを読み込むと解析フレームとグリッド枠線がここに表示されます（一時停止中でもマージン調整を即確認できます）
               </div>
             </div>
           </div>
         </div>
 
-        <!-- 右カラム：ブロック復元状況 & ダウンロード -->
+        <!-- 右カラム：復元状況・統計・ブロックマップ・ダウンロード -->
         <div class="lg:col-span-5 space-y-5">
-          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4 sticky top-20">
             <h2 class="text-sm font-bold text-slate-200 flex items-center gap-2">
               <span class="w-6 h-6 rounded-full bg-sky-500/20 text-sky-400 text-xs flex items-center justify-center">2</span>
-              ブロック復元進捗 & FEC統計
+              ブロック復元進捗 & 統計
             </h2>
 
-            <!-- 全体進捗 -->
+            <!-- 全体進捗バー -->
             <div class="space-y-1.5">
               <div class="flex justify-between text-xs">
-                <span class="text-slate-400">復元可能ブロック数</span>
+                <span class="text-slate-400">完了ブロック数（メモリ解放済）</span>
                 <span id="decBlockProgressText" class="font-mono font-bold text-white">0 / 0 (0%)</span>
               </div>
               <div class="w-full h-3 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
@@ -420,74 +514,78 @@
               </div>
             </div>
 
-            <!-- FEC 統計数値 -->
-            <div class="grid grid-cols-3 gap-2 text-center">
+            <!-- 統計数値 4カード -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2.5 text-center">
               <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5">
-                <p class="text-[10px] text-slate-400">認識シャード</p>
-                <p id="statShards" class="text-sm font-bold font-mono text-white mt-0.5">0</p>
+                <p class="text-[10px] text-slate-400">読み取り成功率</p>
+                <p id="statReadRate" class="text-sm font-bold font-mono text-emerald-400 mt-0.5">--%</p>
               </div>
               <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5">
-                <p class="text-[10px] text-cyan-400">FEC救済ブロック</p>
+                <p class="text-[10px] text-cyan-400">FEC自動救済ブロック</p>
                 <p id="statRescued" class="text-sm font-bold font-mono text-cyan-400 mt-0.5">0</p>
               </div>
               <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5">
-                <p class="text-[10px] text-amber-400">データ欠損(吸収)</p>
-                <p id="statLostData" class="text-sm font-bold font-mono text-amber-300 mt-0.5">0</p>
+                <p class="text-[10px] text-rose-400">CRC-32エラー破棄</p>
+                <p id="statCrcErr" class="text-sm font-bold font-mono text-rose-400 mt-0.5">0</p>
+              </div>
+              <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5">
+                <p class="text-[10px] text-slate-400">新規シャード取得</p>
+                <p id="statShards" class="text-sm font-bold font-mono text-white mt-0.5">0</p>
               </div>
             </div>
 
-            <!-- メタ情報 -->
+            <!-- Manifest メタ情報 -->
             <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-1.5 text-xs">
               <div class="flex justify-between gap-2">
-                <span class="text-slate-400">メタデータ:</span>
+                <span class="text-slate-400 shrink-0">Manifest:</span>
                 <span id="decMetaStatus" class="font-semibold text-amber-400">未受信</span>
               </div>
               <div class="flex justify-between gap-2">
-                <span class="text-slate-400">ファイル名:</span>
+                <span class="text-slate-400 shrink-0">ファイル名:</span>
                 <span id="decFileName" class="font-semibold text-white truncate">-</span>
               </div>
               <div class="flex justify-between gap-2">
-                <span class="text-slate-400">サイズ / 圧縮:</span>
+                <span class="text-slate-400 shrink-0">サイズ / 圧縮:</span>
                 <span id="decFileSize" class="font-mono text-slate-300">-</span>
               </div>
               <div class="flex justify-between gap-2">
-                <span class="text-slate-400">FEC構成 (K+M):</span>
+                <span class="text-slate-400 shrink-0">FEC構成:</span>
                 <span id="decFecInfo" class="font-mono text-slate-300">-</span>
               </div>
             </div>
 
-            <!-- ブロック進捗マップ -->
+            <!-- ブロック状態マップ -->
             <div class="space-y-1.5">
               <div class="flex flex-wrap justify-between items-center gap-1 text-[11px]">
-                <span class="text-slate-400">ブロック状況マップ</span>
-                <div class="flex items-center gap-2 text-[10px]">
+                <span class="text-slate-400 font-medium">ブロック状態マップ</span>
+                <div class="flex flex-wrap items-center gap-2 text-[10px]">
                   <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></i>完了</span>
-                  <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm bg-cyan-400 inline-block"></i>FEC復元</span>
-                  <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm bg-rose-500 inline-block"></i>不足</span>
-                  <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm bg-slate-700 inline-block"></i>未受信</span>
+                  <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm bg-cyan-400 inline-block"></i>FEC救済</span>
+                  <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm bg-amber-400 inline-block"></i>一部受信</span>
+                  <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm bg-slate-700 inline-block"></i>未受信/不足</span>
                 </div>
               </div>
-              <canvas id="decMapCanvas" width="420" height="128"
-                class="w-full h-32 bg-slate-950 rounded-xl border border-slate-800"></canvas>
+              <canvas id="decMapCanvas" width="440" height="136"
+                class="w-full h-34 bg-slate-950 rounded-xl border border-slate-800"></canvas>
             </div>
 
-            <!-- 不足ブロックコピー -->
+            <!-- 不足ブロック番号コピー -->
             <div id="decMissingBox" class="hidden bg-amber-950/30 border border-amber-700/50 rounded-xl p-3.5 space-y-2">
               <p id="decMissingSummary" class="text-xs text-amber-300 font-medium"></p>
               <button id="btnCopyMissing" type="button"
-                class="w-full py-2 px-3 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition-colors">
-                不足ブロック番号をコピー
+                class="w-full py-2 px-3 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition-colors cursor-pointer">
+                不足ブロック番号をコピー（ハイフン圧縮）
               </button>
             </div>
 
-            <!-- 復元・検証・ダウンロード結果 -->
+            <!-- 復元完了 & ダウンロード -->
             <div id="decResultBox" class="hidden bg-emerald-950/30 border border-emerald-600/50 rounded-xl p-4 space-y-3">
               <div id="decVerifyBadge" class="text-xs font-bold text-emerald-400 flex items-center gap-2">
-                <span>✓ SHA-256完全一致・復元成功</span>
+                <span>✓ SHA-256 完全一致・復元成功</span>
               </div>
               <p id="decResultHash" class="text-[11px] font-mono text-slate-400 break-all"></p>
               <button id="btnDownloadRestored" type="button"
-                class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg transition-colors">
+                class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg transition-colors cursor-pointer">
                 復元ファイルをダウンロード
               </button>
             </div>
@@ -497,50 +595,109 @@
     </section>
   </main>
 
-  <!-- ==================== 全画面投影オーバーレイ ==================== -->
-  <div id="projectionOverlay" class="hidden fixed inset-0 z-50 bg-black flex flex-col select-none">
-    <!-- カウントダウン表示 -->
-    <div id="countdownLayer" class="hidden absolute inset-0 z-20 bg-slate-950/95 flex flex-col items-center justify-center text-white gap-4">
-      <p class="text-lg sm:text-xl font-semibold text-slate-300">録画機（GC515BK等）の録画ボタンを押してください</p>
+  <!-- ==================== 全画面投影オーバーレイ（純白背景 #FFFFFF） ==================== -->
+  <div id="projectionOverlay" class="hidden fixed inset-0 z-50 bg-white flex flex-col select-none">
+    <!-- カウントダウンオーバーレイ -->
+    <div id="countdownLayer" class="hidden absolute inset-0 z-20 bg-slate-950/95 flex flex-col items-center justify-center text-white gap-4 px-4 text-center">
+      <p class="text-lg sm:text-xl font-semibold text-slate-200">録画機（GC515BK等）の録画ボタンを押してください</p>
       <div id="countdownNumber" class="text-8xl sm:text-9xl font-black font-mono text-emerald-400">3</div>
       <p class="text-sm text-slate-400">ESCキーでキャンセル</p>
     </div>
 
-    <!-- QRグリッド描画領域（黒背景＋各QR周囲に高コントラスト白余白） -->
-    <div class="flex-1 w-full h-full flex items-center justify-center bg-black overflow-hidden">
-      <canvas id="projectionCanvas" class="w-full h-full block"></canvas>
+    <!-- 純白背景＋純黒QR描画キャンバス -->
+    <div class="flex-1 w-full bg-white overflow-hidden relative">
+      <canvas id="projectionCanvas" class="w-full h-full block bg-white"></canvas>
     </div>
 
-    <!-- 最下部 最小ステータスバー -->
-    <div class="h-9 bg-slate-950 border-t border-slate-800 text-slate-200 px-3 flex items-center justify-between gap-3 text-xs font-mono shrink-0">
+    <!-- 最下部 最小進捗バー -->
+    <div class="h-7 bg-slate-900 border-t border-slate-700 text-slate-200 px-3 flex items-center justify-between gap-3 text-[11px] font-mono shrink-0">
       <div class="flex items-center gap-3">
         <span id="projFrameText" class="font-bold text-emerald-400">Frame 0 / 0</span>
         <span id="projElapsedText" class="text-slate-400">00:00</span>
+        <span id="projWindowText" class="text-slate-400 hidden sm:inline">Win 0</span>
       </div>
-      <div class="flex-1 max-w-md h-2 bg-slate-800 rounded-full overflow-hidden">
+      <div class="flex-1 max-w-md h-1.5 bg-slate-800 rounded-full overflow-hidden">
         <div id="projProgressBar" class="h-full bg-emerald-500" style="width: 0%"></div>
       </div>
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-1.5">
         <button id="btnProjPause" type="button"
-          class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px]">
+          class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] cursor-pointer">
           一時停止 (Space)
         </button>
         <button id="btnProjExit" type="button"
-          class="px-2.5 py-1 rounded bg-rose-700 hover:bg-rose-600 text-white text-[11px]">
+          class="px-2 py-0.5 rounded bg-rose-700 hover:bg-rose-600 text-white text-[10px] cursor-pointer">
           終了 (ESC)
         </button>
       </div>
     </div>
   </div>
 
-  <!-- 解析用の非表示Video & Canvas -->
+  <!-- 非表示作業用 Video / Canvas -->
   <video id="hiddenVideo" class="hidden" muted playsinline preload="auto"></video>
   <canvas id="workCanvas" class="hidden"></canvas>
   <canvas id="cropCanvas" class="hidden"></canvas>
 
   <script>
     // =========================================================================
-    // 1. GF(256) 有限体演算 & コーシー行列 組織リード・ソロモン符号 (FEC)
+    // 1. CRC-32 (IEEE 802.3) & Base64URL (ASCII安全エンコード/デコード)
+    // =========================================================================
+    const CRC32 = (() => {
+      const table = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) {
+          c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+        }
+        table[i] = c >>> 0;
+      }
+      function compute(bytes, length = bytes.length) {
+        let crc = 0xffffffff;
+        for (let i = 0; i < length; i++) {
+          crc = table[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+        }
+        return (crc ^ 0xffffffff) >>> 0;
+      }
+      return { compute };
+    })();
+
+    const Base64URL = (() => {
+      function encode(bytes) {
+        const parts = [];
+        const chunk = 0x4000;
+        for (let i = 0; i < bytes.length; i += chunk) {
+          const sub = bytes.subarray(i, i + chunk);
+          let s = '';
+          for (let j = 0; j < sub.length; j++) s += String.fromCharCode(sub[j]);
+          parts.push(s);
+        }
+        return btoa(parts.join(''))
+          .replace(/\+/g, '-')
+          .replace(/\//g, '_')
+          .replace(/=+$/, '');
+      }
+
+      function decode(str) {
+        if (!/^[A-Za-z0-9\-_]+$/.test(str)) {
+          throw new Error('Invalid Base64URL characters');
+        }
+        let b64 = str.replace(/-/g, '+').replace(/_/g, '/');
+        const pad = b64.length % 4;
+        if (pad === 2) b64 += '==';
+        else if (pad === 3) b64 += '=';
+        else if (pad === 1) throw new Error('Invalid Base64URL length');
+        const bin = atob(b64);
+        const out = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+        return out;
+      }
+
+      return { encode, decode };
+    })();
+
+    // =========================================================================
+    // 2. GF(256) 有限体演算 & コーシー行列 組織リード・ソロモン符号 (FEC)
+    //    原始多項式: 0x11D
+    //    コーシー行列: C[i][j] = gfInv(i ^ (M + j))  (0<=i<M, 0<=j<K, K+M<=255)
     // =========================================================================
     const GF256 = (() => {
       const EXP = new Uint8Array(512);
@@ -550,15 +707,24 @@
         EXP[i] = x;
         LOG[x] = i;
         x <<= 1;
-        if (x & 0x100) x ^= 0x11d; // 原始多項式 0x11d
+        if (x & 0x100) x ^= 0x11d;
       }
       for (let i = 255; i < 512; i++) {
         EXP[i] = EXP[i - 255];
       }
 
+      // 高速化用 256x256 乗算ルックアップテーブル (64KB)
+      const MUL_TABLE = new Uint8Array(256 * 256);
+      for (let a = 1; a < 256; a++) {
+        const logA = LOG[a];
+        const rowOffset = a << 8;
+        for (let b = 1; b < 256; b++) {
+          MUL_TABLE[rowOffset | b] = EXP[logA + LOG[b]];
+        }
+      }
+
       function mul(a, b) {
-        if (a === 0 || b === 0) return 0;
-        return EXP[LOG[a] + LOG[b]];
+        return MUL_TABLE[(a << 8) | b];
       }
 
       function div(a, b) {
@@ -572,43 +738,33 @@
         return EXP[255 - LOG[a]];
       }
 
-      return { EXP, LOG, mul, div, inv };
+      return { EXP, LOG, MUL_TABLE, mul, div, inv };
     })();
 
     const CauchyRS = (() => {
-      /**
-       * コーシー行列要素 C[i][j] = inv((K + i) ^ j)
-       * 条件: K + M <= 255
-       */
-      function cauchyCoeff(K, parityRow, dataCol) {
-        return GF256.inv((K + parityRow) ^ dataCol);
+      /** 仕様準拠コーシー行列要素 C[i][j] = gfInv(i ^ (M + j)) */
+      function cauchyCoeff(M, i, j) {
+        return GF256.inv(i ^ (M + j));
       }
 
-      /**
-       * 組織RSエンコード: K個のデータシャードからM個のパリティシャードを生成
-       * @param {Uint8Array[]} dataShards 長さKの配列（各要素は同一長 shardLen）
-       * @param {number} M パリティ数
-       * @returns {Uint8Array[]} 長さMのパリティシャード配列
-       */
+      /** 組織RSエンコード: dataShards(長さK) -> parities(長さM) */
       function encodeBlock(dataShards, M) {
         const K = dataShards.length;
         if (M <= 0) return [];
         if (K + M > 255) throw new Error(`K+M (${K + M}) が255を超えています`);
         const shardLen = dataShards[0].length;
         const parities = new Array(M);
+        const MUL = GF256.MUL_TABLE;
 
         for (let i = 0; i < M; i++) {
           const out = new Uint8Array(shardLen);
           for (let j = 0; j < K; j++) {
-            const coeff = cauchyCoeff(K, i, j);
+            const coeff = cauchyCoeff(M, i, j);
             if (coeff === 0) continue;
+            const rowOffset = coeff << 8;
             const src = dataShards[j];
-            const logCoeff = GF256.LOG[coeff];
             for (let b = 0; b < shardLen; b++) {
-              const v = src[b];
-              if (v !== 0) {
-                out[b] ^= GF256.EXP[GF256.LOG[v] + logCoeff];
-              }
+              out[b] ^= MUL[rowOffset | src[b]];
             }
           }
           parities[i] = out;
@@ -616,14 +772,12 @@
         return parities;
       }
 
-      /**
-       * GF(256) 正方行列の逆行列をガウス・ジョルダン消去法で計算
-       * @param {Uint8Array[]} mat K x K 行列（破壊的変更あり）
-       * @returns {Uint8Array[]} 逆行列 K x K
-       */
+      /** ガウス・ジョルダン消去法による GF(256) 逆行列計算 */
       function invertMatrix(mat) {
         const n = mat.length;
         const invMat = new Array(n);
+        const MUL = GF256.MUL_TABLE;
+
         for (let i = 0; i < n; i++) {
           const row = new Uint8Array(n);
           row[i] = 1;
@@ -631,7 +785,6 @@
         }
 
         for (let col = 0; col < n; col++) {
-          // ピボット探索
           let pivot = -1;
           for (let r = col; r < n; r++) {
             if (mat[r][col] !== 0) {
@@ -639,55 +792,44 @@
               break;
             }
           }
-          if (pivot === -1) throw new Error('逆行列が存在しません（特異行列）');
+          if (pivot === -1) throw new Error('特異行列のため逆行列が存在しません');
 
           if (pivot !== col) {
             [mat[col], mat[pivot]] = [mat[pivot], mat[col]];
             [invMat[col], invMat[pivot]] = [invMat[pivot], invMat[col]];
           }
 
-          // ピボット行を正規化
           const pivotVal = mat[col][col];
           if (pivotVal !== 1) {
-            const invPivot = GF256.inv(pivotVal);
-            const logInv = GF256.LOG[invPivot];
+            const invOff = GF256.inv(pivotVal) << 8;
             const mRow = mat[col];
             const iRow = invMat[col];
             for (let c = 0; c < n; c++) {
-              if (mRow[c] !== 0) mRow[c] = GF256.EXP[GF256.LOG[mRow[c]] + logInv];
-              if (iRow[c] !== 0) iRow[c] = GF256.EXP[GF256.LOG[iRow[c]] + logInv];
+              mRow[c] = MUL[invOff | mRow[c]];
+              iRow[c] = MUL[invOff | iRow[c]];
             }
           }
 
-          // 他行のcol列を消去
           const pMRow = mat[col];
           const pIRow = invMat[col];
           for (let r = 0; r < n; r++) {
             if (r === col) continue;
             const factor = mat[r][col];
             if (factor === 0) continue;
-            const logF = GF256.LOG[factor];
+            const fOff = factor << 8;
             const mRow = mat[r];
             const iRow = invMat[r];
             for (let c = 0; c < n; c++) {
-              if (pMRow[c] !== 0) mRow[c] ^= GF256.EXP[GF256.LOG[pMRow[c]] + logF];
-              if (pIRow[c] !== 0) iRow[c] ^= GF256.EXP[GF256.LOG[pIRow[c]] + logF];
+              mRow[c] ^= MUL[fOff | pMRow[c]];
+              iRow[c] ^= MUL[fOff | pIRow[c]];
             }
           }
         }
         return invMat;
       }
 
-      /**
-       * 組織RSデコード: 任意のK枚以上のシャードから元データK枚を復元
-       * @param {Map<number, Uint8Array>} receivedMap shardIdx -> Uint8Array
-       * @param {number} K データシャード数
-       * @param {number} M パリティシャード数
-       * @param {number} shardLen 各シャードのバイト長
-       * @returns {{ dataShards: Uint8Array[], usedFec: boolean, missingDataCount: number }}
-       */
+      /** 任意のK枚以上の受信シャードから元データシャードK枚を完全復元 */
       function decodeBlock(receivedMap, K, M, shardLen) {
-        // 欠損データ確認（高速パス）
         let missingDataCount = 0;
         for (let i = 0; i < K; i++) {
           if (!receivedMap.has(i)) missingDataCount++;
@@ -699,10 +841,9 @@
         }
 
         if (receivedMap.size < K) {
-          throw new Error(`シャード不足: ${receivedMap.size} / ${K}`);
+          throw new Error(`シャード不足 (${receivedMap.size}/${K})`);
         }
 
-        // 使用するK個のシャードを選定（データ優先、残りをパリティから補充）
         const selectedIndices = [];
         const selectedShards = [];
         for (let i = 0; i < K; i++) {
@@ -718,10 +859,10 @@
           }
         }
         if (selectedIndices.length < K) {
-          throw new Error(`有効シャード不足: ${selectedIndices.length} / ${K}`);
+          throw new Error(`有効シャード不足 (${selectedIndices.length}/${K})`);
         }
 
-        // 符号化行列 A (K x K) を構築
+        // 符号化部分行列 A (K x K) を構築
         const A = new Array(K);
         for (let r = 0; r < K; r++) {
           const row = new Uint8Array(K);
@@ -731,17 +872,16 @@
           } else {
             const pRow = idx - K;
             for (let c = 0; c < K; c++) {
-              row[c] = cauchyCoeff(K, pRow, c);
+              row[c] = cauchyCoeff(M, pRow, c);
             }
           }
           A[r] = row;
         }
 
-        // A の逆行列を計算
         const invA = invertMatrix(A);
-
-        // 欠損しているデータシャードのみ逆行列と積算して復元
+        const MUL = GF256.MUL_TABLE;
         const result = new Array(K);
+
         for (let d = 0; d < K; d++) {
           if (receivedMap.has(d)) {
             result[d] = receivedMap.get(d);
@@ -752,13 +892,10 @@
           for (let c = 0; c < K; c++) {
             const coeff = invRow[c];
             if (coeff === 0) continue;
+            const cOff = coeff << 8;
             const src = selectedShards[c];
-            const logCoeff = GF256.LOG[coeff];
             for (let b = 0; b < shardLen; b++) {
-              const v = src[b];
-              if (v !== 0) {
-                recovered[b] ^= GF256.EXP[GF256.LOG[v] + logCoeff];
-              }
+              recovered[b] ^= MUL[cOff | src[b]];
             }
           }
           result[d] = recovered;
@@ -767,64 +904,269 @@
         return { dataShards: result, usedFec: true, missingDataCount };
       }
 
-      /** 起動時自己テスト（K=5, M=3で3枚欠損させて完全復元を検証） */
-      function runSelfTest() {
-        const K = 5, M = 3, len = 32;
-        const orig = [];
-        for (let i = 0; i < K; i++) {
-          const arr = new Uint8Array(len);
-          for (let b = 0; b < len; b++) arr[b] = (i * 37 + b * 13 + 7) & 0xff;
-          orig.push(arr);
-        }
-        const parities = encodeBlock(orig, M);
-        // データ0, 2, 4を欠損させ、データ1, 3 + パリティ0, 1, 2だけで復元
-        const recv = new Map();
-        recv.set(1, orig[1]);
-        recv.set(3, orig[3]);
-        recv.set(5, parities[0]);
-        recv.set(6, parities[1]);
-        recv.set(7, parities[2]);
+      /** 起動時ランダム欠損→復元→完全一致 自己テスト */
+      function runStartupSelfTest() {
+        const cases = [
+          { K: 20, M: 4, len: 64 },
+          { K: 12, M: 5, len: 48 }
+        ];
+        for (const tc of cases) {
+          const orig = [];
+          for (let i = 0; i < tc.K; i++) {
+            const arr = new Uint8Array(tc.len);
+            for (let b = 0; b < tc.len; b++) arr[b] = Math.floor(Math.random() * 256);
+            orig.push(arr);
+          }
+          const parities = encodeBlock(orig, tc.M);
+          const all = orig.concat(parities);
 
-        const { dataShards } = decodeBlock(recv, K, M, len);
-        for (let i = 0; i < K; i++) {
-          for (let b = 0; b < len; b++) {
-            if (dataShards[i][b] !== orig[i][b]) return false;
+          // ランダムに M 枚を欠損させる（データシャードを最低2枚は必ず欠損させる）
+          const indices = Array.from({ length: tc.K + tc.M }, (_, i) => i);
+          for (let i = indices.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [indices[i], indices[j]] = [indices[j], indices[i]];
+          }
+          const kept = indices.slice(0, tc.K);
+          const recv = new Map();
+          for (const idx of kept) recv.set(idx, all[idx]);
+
+          const { dataShards } = decodeBlock(recv, tc.K, tc.M, tc.len);
+          for (let i = 0; i < tc.K; i++) {
+            for (let b = 0; b < tc.len; b++) {
+              if (dataShards[i][b] !== orig[i][b]) return false;
+            }
           }
         }
         return true;
       }
 
-      return { encodeBlock, decodeBlock, runSelfTest };
+      return { encodeBlock, decodeBlock, runStartupSelfTest };
     })();
 
     // =========================================================================
-    // 2. 共通ユーティリティ & 起動チェック
+    // 3. MQ2 バイナリパケット プロトコル (CRC-32検証付き)
     // =========================================================================
-    const PROTOCOL_PREFIX = 'MQF1';
+    const MQ2 = (() => {
+      const PREFIX = 'MQ2|';
 
-    window.addEventListener('DOMContentLoaded', () => {
-      // 外部ライブラリ読み込みチェック
-      if (typeof qrcode === 'undefined' || typeof jsQR === 'undefined') {
-        document.getElementById('libErrorBanner').classList.remove('hidden');
-      } else if (qrcode.stringToBytesFuncs && qrcode.stringToBytesFuncs['UTF-8']) {
-        qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
-      }
-
-      // GF(256) FEC 自己テスト
-      const badge = document.getElementById('fecSelfTestBadge');
-      try {
-        const ok = CauchyRS.runSelfTest();
-        if (ok) {
-          badge.textContent = 'GF(256) FEC OK';
-          badge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-400 border border-emerald-700/60';
-        } else {
-          throw new Error('不一致');
+      /** 指定ブロックの K, M を送信・受信共通ロジックで算出 */
+      function getBlockKM(blockIdx, totalBlocks, payloadSize, shardSize, k, m) {
+        const totalDataShards = Math.max(1, Math.ceil(payloadSize / shardSize));
+        if (blockIdx < totalBlocks - 1) {
+          return { K: k, M: m };
         }
-      } catch (e) {
-        badge.textContent = 'GF(256) ERROR';
-        badge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full bg-rose-950 text-rose-400 border border-rose-700';
+        const lastK = totalDataShards - (totalBlocks - 1) * k;
+        const lastM = m === 0 ? 0 : Math.min(255 - lastK, Math.max(1, Math.ceil((lastK * m) / k)));
+        return { K: lastK, M: lastM };
       }
-    });
+
+      /**
+       * Type 0 (Manifest) バイナリ生成 -> "MQ2|" + Base64URL
+       * [type:1][sessionId:4][origSize:4][payloadSize:4][isGzip:1][shardSize:2]
+       * [k:1][m:1][totalBlocks:4][sha256:32][fileNameLen:2][fileName:N][crc32:4]
+       */
+      function encodeManifest(meta) {
+        const nameBytes = new TextEncoder().encode(meta.fileName);
+        const bodyLen = 56 + nameBytes.length;
+        const buf = new Uint8Array(bodyLen + 4);
+        const view = new DataView(buf.buffer);
+
+        view.setUint8(0, 0); // Type 0
+        view.setUint32(1, meta.sessionId >>> 0, false);
+        view.setUint32(5, meta.origSize >>> 0, false);
+        view.setUint32(9, meta.payloadSize >>> 0, false);
+        view.setUint8(13, meta.isGzip ? 1 : 0);
+        view.setUint16(14, meta.shardSize, false);
+        view.setUint8(16, meta.k);
+        view.setUint8(17, meta.m);
+        view.setUint32(18, meta.totalBlocks >>> 0, false);
+        buf.set(meta.sha256Bytes, 22);
+        view.setUint16(54, nameBytes.length, false);
+        buf.set(nameBytes, 56);
+
+        const crc = CRC32.compute(buf, bodyLen);
+        view.setUint32(bodyLen, crc, false);
+
+        return PREFIX + Base64URL.encode(buf);
+      }
+
+      /**
+       * Type 1 (Shard) バイナリ生成 -> "MQ2|" + Base64URL
+       * [type:1][sessionId:4][blockIdx:4][shardIdx:1][data:shardSize][crc32:4]
+       */
+      function encodeShard(sessionId, blockIdx, shardIdx, dataBytes) {
+        const bodyLen = 10 + dataBytes.length;
+        const buf = new Uint8Array(bodyLen + 4);
+        const view = new DataView(buf.buffer);
+
+        view.setUint8(0, 1); // Type 1
+        view.setUint32(1, sessionId >>> 0, false);
+        view.setUint32(5, blockIdx >>> 0, false);
+        view.setUint8(9, shardIdx);
+        buf.set(dataBytes, 10);
+
+        const crc = CRC32.compute(buf, bodyLen);
+        view.setUint32(bodyLen, crc, false);
+
+        return PREFIX + Base64URL.encode(buf);
+      }
+
+      /**
+       * QRテキスト解析 + CRC-32検証
+       * 戻り値: { ok: true, packet } | { ok: false, reason: 'format'|'crc' }
+       */
+      function decodePacket(text) {
+        if (!text || !text.startsWith(PREFIX)) {
+          return { ok: false, reason: 'format' };
+        }
+        let buf;
+        try {
+          buf = Base64URL.decode(text.slice(PREFIX.length));
+        } catch (e) {
+          return { ok: false, reason: 'crc' };
+        }
+        if (buf.length < 14) {
+          return { ok: false, reason: 'crc' };
+        }
+
+        const bodyLen = buf.length - 4;
+        const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+        const expectedCrc = view.getUint32(bodyLen, false);
+        const actualCrc = CRC32.compute(buf, bodyLen);
+        if (expectedCrc !== actualCrc) {
+          return { ok: false, reason: 'crc' };
+        }
+
+        const type = view.getUint8(0);
+        const sessionId = view.getUint32(1, false);
+
+        if (type === 0) {
+          if (bodyLen < 56) return { ok: false, reason: 'crc' };
+          const origSize = view.getUint32(5, false);
+          const payloadSize = view.getUint32(9, false);
+          const isGzip = view.getUint8(13) === 1;
+          const shardSize = view.getUint16(14, false);
+          const k = view.getUint8(16);
+          const m = view.getUint8(17);
+          const totalBlocks = view.getUint32(18, false);
+          const sha256Bytes = buf.slice(22, 54);
+          const fileNameLen = view.getUint16(54, false);
+          if (56 + fileNameLen !== bodyLen || shardSize === 0 || k === 0 || totalBlocks === 0) {
+            return { ok: false, reason: 'crc' };
+          }
+          const fileName = new TextDecoder().decode(buf.subarray(56, 56 + fileNameLen));
+          const sha256HexStr = bytesToHex(sha256Bytes);
+          return {
+            ok: true,
+            packet: {
+              type: 0, sessionId, origSize, payloadSize, isGzip,
+              shardSize, k, m, totalBlocks, sha256Bytes, sha256Hex: sha256HexStr, fileName
+            }
+          };
+        }
+
+        if (type === 1) {
+          const blockIdx = view.getUint32(5, false);
+          const shardIdx = view.getUint8(9);
+          const data = buf.slice(10, bodyLen);
+          if (data.length === 0) return { ok: false, reason: 'crc' };
+          return {
+            ok: true,
+            packet: { type: 1, sessionId, blockIdx, shardIdx, data }
+          };
+        }
+
+        return { ok: false, reason: 'crc' };
+      }
+
+      return { getBlockKM, encodeManifest, encodeShard, decodePacket };
+    })();
+
+    // =========================================================================
+    // 4. ハイブリッドQRデコーダ (BarcodeDetector優先 + 失敗セルのみjsQRリトライ)
+    // =========================================================================
+    const HybridQR = (() => {
+      let detector = null;
+      let isNativeAvailable = false;
+
+      async function init() {
+        const badge = document.getElementById('decoderEngineBadge');
+        try {
+          if ('BarcodeDetector' in window) {
+            const formats = await window.BarcodeDetector.getSupportedFormats();
+            if (formats && formats.includes('qr_code')) {
+              detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+              isNativeAvailable = true;
+            }
+          }
+        } catch (e) {
+          isNativeAvailable = false;
+        }
+
+        if (badge) {
+          if (isNativeAvailable) {
+            badge.textContent = '読取: BarcodeDetector + jsQR';
+            badge.className = 'text-[11px] font-mono px-2 py-0.5 rounded-full bg-sky-950 text-sky-300 border border-sky-700/60';
+          } else {
+            badge.textContent = '読取: jsQR (標準)';
+            badge.className = 'text-[11px] font-mono px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700';
+          }
+        }
+      }
+
+      /**
+       * 単一セルキャンバスをハイブリッドデコード
+       * 1) BarcodeDetector があれば優先試行 → MQ2| + CRC検証通過なら即採用
+       * 2) 失敗またはCRC不一致なら jsQR でリトライ
+       */
+      async function decodeCellCanvas(canvas, ctx) {
+        let crcErrorHit = false;
+
+        if (isNativeAvailable && detector) {
+          try {
+            const codes = await detector.detect(canvas);
+            if (codes && codes.length > 0) {
+              for (const c of codes) {
+                if (!c.rawValue) continue;
+                const parsed = MQ2.decodePacket(c.rawValue);
+                if (parsed.ok) return { ok: true, packet: parsed.packet, engine: 'native', crcError: false };
+                if (parsed.reason === 'crc') crcErrorHit = true;
+              }
+            }
+          } catch (e) {
+            // ネイティブ失敗時はjsQRへフォールバック
+          }
+        }
+
+        // jsQR リトライ（純白背景・純黒QRのため dontInvert で高速化）
+        const w = canvas.width;
+        const h = canvas.height;
+        const imgData = ctx.getImageData(0, 0, w, h);
+        const code = jsQR(imgData.data, w, h, { inversionAttempts: 'dontInvert' });
+        if (code && code.data) {
+          const parsed = MQ2.decodePacket(code.data);
+          if (parsed.ok) return { ok: true, packet: parsed.packet, engine: 'jsQR', crcError: false };
+          if (parsed.reason === 'crc') crcErrorHit = true;
+        }
+
+        return { ok: false, packet: null, engine: null, crcError: crcErrorHit };
+      }
+
+      return { init, decodeCellCanvas, get available() { return isNativeAvailable; } };
+    })();
+
+    // =========================================================================
+    // 5. 共通ユーティリティ
+    // =========================================================================
+    function bytesToHex(bytes) {
+      return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    async function sha256Digest(uint8Array) {
+      const buf = await crypto.subtle.digest('SHA-256', uint8Array);
+      const bytes = new Uint8Array(buf);
+      return { bytes, hex: bytesToHex(bytes) };
+    }
 
     function showToast(message, type = 'info') {
       const container = document.getElementById('toastContainer');
@@ -865,44 +1207,51 @@
       return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
     }
 
-    function parseLayout(layoutStr) {
-      const [cols, rows] = layoutStr.split('x').map(Number);
+    function parseLayout(str) {
+      const [cols, rows] = str.split('x').map(Number);
       return { cols, rows, count: cols * rows };
     }
 
-    async function sha256Hex(uint8Array) {
-      const hashBuffer = await crypto.subtle.digest('SHA-256', uint8Array);
-      return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
-    }
-
-    /** 大容量でもスタックオーバーフローしないチャンク式 Uint8Array -> Base64 */
-    function uint8ToBase64(bytes) {
-      const parts = [];
-      const chunkSize = 0x4000;
-      for (let i = 0; i < bytes.length; i += chunkSize) {
-        const sub = bytes.subarray(i, i + chunkSize);
-        let str = '';
-        for (let j = 0; j < sub.length; j++) str += String.fromCharCode(sub[j]);
-        parts.push(str);
+    /** カンマ・ハイフン区切りリストを展開（例: "0, 3-5, 12" -> [0, 3, 4, 5, 12]） */
+    function parseBlockNumberList(text, maxBlockIdx) {
+      const set = new Set();
+      const tokens = text.split(/[,\s]+/).map(s => s.trim()).filter(Boolean);
+      for (const tok of tokens) {
+        if (tok.includes('-')) {
+          const [aStr, bStr] = tok.split('-');
+          const a = parseInt(aStr, 10);
+          const b = parseInt(bStr, 10);
+          if (!isNaN(a) && !isNaN(b)) {
+            const start = Math.max(0, Math.min(a, b));
+            const end = Math.min(maxBlockIdx, Math.max(a, b));
+            for (let n = start; n <= end; n++) set.add(n);
+          }
+        } else {
+          const n = parseInt(tok, 10);
+          if (!isNaN(n) && n >= 0 && n <= maxBlockIdx) set.add(n);
+        }
       }
-      return btoa(parts.join(''));
+      return Array.from(set).sort((a, b) => a - b);
     }
 
-    function base64ToUint8(base64) {
-      const binary = atob(base64);
-      const bytes = new Uint8Array(binary.length);
-      for (let i = 0; i < binary.length; i++) {
-        bytes[i] = binary.charCodeAt(i);
+    /** 連番をハイフン圧縮して文字列化（例: [0,3,4,5,12] -> "0, 3-5, 12"） */
+    function compressBlockNumberList(arr) {
+      if (!arr.length) return '';
+      const sorted = Array.from(new Set(arr)).sort((a, b) => a - b);
+      const out = [];
+      let start = sorted[0];
+      let prev = sorted[0];
+      for (let i = 1; i <= sorted.length; i++) {
+        const cur = sorted[i];
+        if (cur === prev + 1) {
+          prev = cur;
+        } else {
+          out.push(start === prev ? `${start}` : `${start}-${prev}`);
+          start = cur;
+          prev = cur;
+        }
       }
-      return bytes;
-    }
-
-    function utf8ToBase64(str) {
-      return uint8ToBase64(new TextEncoder().encode(str));
-    }
-
-    function base64ToUtf8(b64) {
-      return new TextDecoder().decode(base64ToUint8(b64));
+      return out.join(', ');
     }
 
     async function gzipCompress(uint8Array) {
@@ -929,25 +1278,104 @@
       return new Uint8Array(buf);
     }
 
+    /** iFrame互換クリップボードコピー (execCommand) */
     function copyTextToClipboard(text) {
-      const textarea = document.createElement('textarea');
-      textarea.value = text;
-      textarea.style.position = 'fixed';
-      textarea.style.opacity = '0';
-      document.body.appendChild(textarea);
-      textarea.select();
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
       try {
         document.execCommand('copy');
         showToast('クリップボードにコピーしました', 'success');
       } catch (e) {
         showToast('コピーに失敗しました', 'error');
       } finally {
-        document.body.removeChild(textarea);
+        document.body.removeChild(ta);
+      }
+    }
+
+    /**
+     * 共通QRグリッド描画関数（完全純白背景 #FFFFFF ＋ 純黒QR ＋ 外周余白 ＋ 4モジュールクワイエットゾーン）
+     * 全画面投影とローカル自己検証の双方で同一ロジックを使用
+     */
+    function renderQRGridToCanvas(canvas, ctx, packetStrings, layout, ecLevel, outerMarginRatio = 0.02) {
+      const w = canvas.width;
+      const h = canvas.height;
+      // 完全純白背景でクリア
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, w, h);
+
+      const padX = Math.floor(w * outerMarginRatio);
+      const padY = Math.floor(h * outerMarginRatio);
+      const usableW = w - padX * 2;
+      const usableH = h - padY * 2;
+      const cellW = usableW / layout.cols;
+      const cellH = usableH / layout.rows;
+
+      for (let slot = 0; slot < packetStrings.length && slot < layout.count; slot++) {
+        const text = packetStrings[slot];
+        if (!text) continue;
+        const col = slot % layout.cols;
+        const row = Math.floor(slot / layout.cols);
+
+        const qr = qrcode(0, ecLevel);
+        qr.addData(text, 'Byte');
+        qr.make();
+
+        const moduleCount = qr.getModuleCount();
+        const quiet = 4; // 規格準拠4モジュール以上のクワイエットゾーン
+        const totalModules = moduleCount + quiet * 2;
+        const avail = Math.min(cellW, cellH) * 0.96;
+        const modulePx = Math.floor(avail / totalModules);
+        if (modulePx < 1) continue;
+
+        const boxSize = totalModules * modulePx;
+        const startX = Math.floor(padX + col * cellW + (cellW - boxSize) / 2) + quiet * modulePx;
+        const startY = Math.floor(padY + row * cellH + (cellH - boxSize) / 2) + quiet * modulePx;
+
+        ctx.fillStyle = '#000000';
+        for (let r = 0; r < moduleCount; r++) {
+          for (let c = 0; c < moduleCount; c++) {
+            if (qr.isDark(r, c)) {
+              ctx.fillRect(startX + c * modulePx, startY + r * modulePx, modulePx, modulePx);
+            }
+          }
+        }
       }
     }
 
     // =========================================================================
-    // 3. タブ切替
+    // 6. 起動時チェック
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', async () => {
+      if (typeof qrcode === 'undefined' || typeof jsQR === 'undefined') {
+        document.getElementById('libErrorBanner').classList.remove('hidden');
+      } else if (qrcode.stringToBytesFuncs && qrcode.stringToBytesFuncs['UTF-8']) {
+        qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+      }
+
+      // GF(256) コーシーRS 自己テスト実行
+      const badge = document.getElementById('fecSelfTestBadge');
+      try {
+        const ok = CauchyRS.runStartupSelfTest();
+        if (ok) {
+          badge.textContent = 'FEC自己テスト: OK';
+          badge.className = 'text-[11px] font-mono px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-400 border border-emerald-700/70';
+        } else {
+          throw new Error('復元データ不一致');
+        }
+      } catch (e) {
+        badge.textContent = 'FEC自己テスト: NG';
+        badge.className = 'text-[11px] font-mono px-2 py-0.5 rounded-full bg-rose-950 text-rose-400 border border-rose-700';
+      }
+
+      await HybridQR.init();
+    });
+
+    // =========================================================================
+    // 7. タブ切替
     // =========================================================================
     const tabEncoder = document.getElementById('tabEncoder');
     const tabDecoder = document.getElementById('tabDecoder');
@@ -957,35 +1385,49 @@
     tabEncoder.addEventListener('click', () => {
       encoderSection.classList.remove('hidden');
       decoderSection.classList.add('hidden');
-      tabEncoder.className = 'flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-emerald-600 text-white shadow';
-      tabDecoder.className = 'flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-400 hover:text-white';
+      tabEncoder.className = 'flex-1 md:flex-none px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-emerald-600 text-white shadow cursor-pointer';
+      tabDecoder.className = 'flex-1 md:flex-none px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-400 hover:text-white cursor-pointer';
     });
 
     tabDecoder.addEventListener('click', () => {
       encoderSection.classList.add('hidden');
       decoderSection.classList.remove('hidden');
-      tabDecoder.className = 'flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-sky-600 text-white shadow';
-      tabEncoder.className = 'flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-400 hover:text-white';
+      tabDecoder.className = 'flex-1 md:flex-none px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-sky-600 text-white shadow cursor-pointer';
+      tabEncoder.className = 'flex-1 md:flex-none px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-400 hover:text-white cursor-pointer';
     });
 
     // =========================================================================
-    // 4. 送信モード (Encoder) ロジック
+    // 8. 送信モード (Encoder) ロジック & ウィンドウ単位オンデマンドFEC
     // =========================================================================
+    const INTERLEAVE_WINDOW = 16;
+
+    const PRESETS = {
+      '1080p_stable': { layout: '3x2', shardSize: 320, ecLevel: 'M', fps: 3, k: 20, fecRate: '0.20' },
+      '1080p_fast':   { layout: '3x2', shardSize: 450, ecLevel: 'L', fps: 4, k: 30, fecRate: '0.20' },
+      '4k_fast':      { layout: '4x2', shardSize: 450, ecLevel: 'M', fps: 4, k: 30, fecRate: '0.20' }
+    };
+
     const encState = {
       file: null,
       rawBytes: null,
       payloadBytes: null,
-      compressed: false,
-      sha256: '',
-      sessionId: '',
-      chunkSize: 350,
-      blockSize: 30,
-      parityCount: 6,
+      isGzip: false,
+      sha256Bytes: null,
+      sha256Hex: '',
+      sessionId: 0,
+      shardSize: 320,
+      k: 20,
+      m: 4,
       totalBlocks: 0,
-      lastBlockK: 0,
-      lastBlockM: 0,
-      frames: [], // 各要素は { type: 'M' } または { type: 'S', blockId, shardIdx } の配列
-      parityCache: new Map(), // LRUキャッシュ: blockId -> Uint8Array[] (最大32ブロック)
+      manifestStr: '',
+      // 省メモリなフレーム計画: flatSlots[idx*2]=blockIdx (-1=Manifest, -2=空き), flatSlots[idx*2+1]=shardIdx
+      flatSlots: new Int32Array(0),
+      frameCount: 0,
+      slotsPerFrame: 6,
+      // 16ブロック単位のオンデマンドパリティキャッシュ（現在ウィンドウのみ保持して即解放）
+      activeWindowId: -1,
+      windowParityMap: new Map(), // blockIdx -> Uint8Array[]
+      // 投影制御
       isProjecting: false,
       isPaused: false,
       currentFrameIdx: 0,
@@ -998,11 +1440,11 @@
     const encFileInput = document.getElementById('encFileInput');
     const encGzip = document.getElementById('encGzip');
     const encLayout = document.getElementById('encLayout');
-    const encChunkSize = document.getElementById('encChunkSize');
+    const encShardSize = document.getElementById('encShardSize');
     const encEcLevel = document.getElementById('encEcLevel');
     const encFps = document.getElementById('encFps');
+    const encBlockK = document.getElementById('encBlockK');
     const encFecRate = document.getElementById('encFecRate');
-    const encBlockSize = document.getElementById('encBlockSize');
     const encInterleave = document.getElementById('encInterleave');
     const encLoop = document.getElementById('encLoop');
     const encRangeInputs = document.getElementById('encRangeInputs');
@@ -1011,6 +1453,30 @@
     const encRangeEnd = document.getElementById('encRangeEnd');
     const encBlockList = document.getElementById('encBlockList');
     const btnStartEncode = document.getElementById('btnStartEncode');
+
+    // プリセットボタン適用
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.preset;
+        const p = PRESETS[key];
+        if (!p) return;
+        encLayout.value = p.layout;
+        encShardSize.value = p.shardSize;
+        encEcLevel.value = p.ecLevel;
+        encFps.value = p.fps;
+        encBlockK.value = p.k;
+        encFecRate.value = p.fecRate;
+
+        document.querySelectorAll('.preset-btn').forEach(b => {
+          const active = b.dataset.preset === key;
+          b.className = active
+            ? 'preset-btn text-left p-3 rounded-xl border border-emerald-500/70 bg-emerald-950/30 hover:bg-emerald-950/50 transition-all cursor-pointer'
+            : 'preset-btn text-left p-3 rounded-xl border border-slate-700 bg-slate-950/60 hover:border-slate-500 transition-all cursor-pointer';
+        });
+        updateEncoderPlan();
+        showToast(`プリセットを適用しました`, 'info');
+      });
+    });
 
     encDropZone.addEventListener('click', () => encFileInput.click());
     encDropZone.addEventListener('dragover', (e) => {
@@ -1035,276 +1501,317 @@
 
     async function handleEncoderFile(file) {
       try {
-        showToast('ファイルを読み込み、SHA-256を計算中...', 'info');
+        showToast('ファイル読込 & SHA-256計算中...', 'info');
         const buf = await file.arrayBuffer();
         encState.file = file;
         encState.rawBytes = new Uint8Array(buf);
-        encState.sha256 = await sha256Hex(encState.rawBytes);
-        encState.sessionId = encState.sha256.slice(0, 8);
+        const digest = await sha256Digest(encState.rawBytes);
+        encState.sha256Bytes = digest.bytes;
+        encState.sha256Hex = digest.hex;
+        // SHA-256先頭4バイトからセッションID（uint32）を生成
+        encState.sessionId = new DataView(digest.bytes.buffer).getUint32(0, false);
 
         document.getElementById('encFileInfo').classList.remove('hidden');
         document.getElementById('encFileName').textContent = file.name;
         document.getElementById('encFileSize').textContent = formatBytes(file.size);
-        document.getElementById('encFileHash').textContent = encState.sha256;
+        document.getElementById('encSessionId').textContent = `0x${encState.sessionId.toString(16).padStart(8, '0').toUpperCase()}`;
+        document.getElementById('encFileHash').textContent = encState.sha256Hex;
 
-        await preparePayloadAndEstimate();
+        await prepareEncoderPayload();
         btnStartEncode.disabled = false;
-        showToast('ファイルの準備が完了しました', 'success');
+        showToast('送信準備が完了しました', 'success');
       } catch (err) {
         console.error(err);
-        showToast(`ファイル読み込みエラー: ${err.message}`, 'error');
+        showToast(`ファイル読込エラー: ${err.message}`, 'error');
       }
     }
 
-    async function preparePayloadAndEstimate() {
+    async function prepareEncoderPayload() {
       if (!encState.rawBytes) return;
       if (encGzip.checked) {
         try {
           encState.payloadBytes = await gzipCompress(encState.rawBytes);
-          encState.compressed = true;
-          const ratio = ((encState.payloadBytes.length / encState.rawBytes.length) * 100).toFixed(1);
-          document.getElementById('encPayloadSize').textContent = `${formatBytes(encState.payloadBytes.length)} (gzip: ${ratio}%)`;
+          encState.isGzip = true;
+          const pct = ((encState.payloadBytes.length / Math.max(1, encState.rawBytes.length)) * 100).toFixed(1);
+          document.getElementById('encPayloadSize').textContent = `${formatBytes(encState.payloadBytes.length)} (gzip: ${pct}%)`;
         } catch (err) {
           encGzip.checked = false;
           encState.payloadBytes = encState.rawBytes;
-          encState.compressed = false;
+          encState.isGzip = false;
           showToast(err.message, 'warn');
         }
       } else {
         encState.payloadBytes = encState.rawBytes;
-        encState.compressed = false;
+        encState.isGzip = false;
         document.getElementById('encPayloadSize').textContent = `${formatBytes(encState.payloadBytes.length)} (無圧縮)`;
       }
-      updateEncoderEstimate();
+      updateEncoderPlan();
     }
 
-    function getSelectedRangeMode() {
+    function getEncRangeMode() {
       return document.querySelector('input[name="encRangeMode"]:checked').value;
     }
 
-    /** ブロック構成・インターリーブ順序・フレーム一覧を構築 */
-    function updateEncoderEstimate() {
+    function getValidatedEncParams() {
+      const layout = parseLayout(encLayout.value);
+      const shardSize = Math.max(100, Math.min(800, parseInt(encShardSize.value, 10) || 320));
+      const ecLevel = encEcLevel.value;
+      const fps = Math.max(0.5, Math.min(15, parseFloat(encFps.value) || 3));
+      const k = Math.max(5, Math.min(200, parseInt(encBlockK.value, 10) || 20));
+      const fecRate = parseFloat(encFecRate.value) || 0;
+      const m = fecRate === 0 ? 0 : Math.min(255 - k, Math.max(1, Math.round(k * fecRate)));
+      const interleave = encInterleave.checked;
+      return { layout, shardSize, ecLevel, fps, k, m, fecRate, interleave };
+    }
+
+    /** 省メモリInt32Arrayベースの送信計画と見積もりを構築 */
+    function updateEncoderPlan() {
+      const p = getValidatedEncParams();
+      const ratePct = Math.round((p.m / p.k) * 100);
+      document.getElementById('encKmBadge').textContent = `K=${p.k} / M=${p.m} (冗長約${ratePct}%)`;
+
       if (!encState.payloadBytes) return;
 
-      const chunkSize = Number(encChunkSize.value);
-      const blockSize = Number(encBlockSize.value);
-      const fecRate = Number(encFecRate.value);
-      const layout = parseLayout(encLayout.value);
-      const fps = Number(encFps.value);
-      const useInterleave = encInterleave.checked;
+      const totalDataShards = Math.max(1, Math.ceil(encState.payloadBytes.length / p.shardSize));
+      const totalBlocks = Math.ceil(totalDataShards / p.k);
 
-      const parityCount = fecRate === 0 ? 0 : Math.min(255 - blockSize, Math.max(1, Math.ceil(blockSize * fecRate)));
-      const totalDataShards = Math.max(1, Math.ceil(encState.payloadBytes.length / chunkSize));
-      const totalBlocks = Math.ceil(totalDataShards / blockSize);
-      const lastBlockK = totalDataShards - (totalBlocks - 1) * blockSize;
-      const lastBlockM = fecRate === 0 ? 0 : Math.min(255 - lastBlockK, Math.max(1, Math.ceil(lastBlockK * fecRate)));
-
-      encState.chunkSize = chunkSize;
-      encState.blockSize = blockSize;
-      encState.parityCount = parityCount;
+      encState.shardSize = p.shardSize;
+      encState.k = p.k;
+      encState.m = p.m;
       encState.totalBlocks = totalBlocks;
-      encState.lastBlockK = lastBlockK;
-      encState.lastBlockM = lastBlockM;
-      encState.parityCache.clear();
+      encState.slotsPerFrame = p.layout.count;
+      encState.activeWindowId = -1;
+      encState.windowParityMap.clear();
 
-      // 範囲指定の上限調整
+      // Manifest 文字列生成
+      encState.manifestStr = MQ2.encodeManifest({
+        sessionId: encState.sessionId,
+        origSize: encState.rawBytes.length,
+        payloadSize: encState.payloadBytes.length,
+        isGzip: encState.isGzip,
+        shardSize: p.shardSize,
+        k: p.k,
+        m: p.m,
+        totalBlocks,
+        sha256Bytes: encState.sha256Bytes,
+        fileName: encState.file.name
+      });
+
+      // 範囲入力の上限更新
       encRangeEnd.max = Math.max(0, totalBlocks - 1);
-      if (Number(encRangeEnd.value) >= totalBlocks || Number(encRangeEnd.value) === 0) {
+      if (parseInt(encRangeEnd.value, 10) >= totalBlocks || (parseInt(encRangeEnd.value, 10) === 0 && totalBlocks > 1)) {
         encRangeEnd.value = Math.max(0, totalBlocks - 1);
       }
 
-      // 対象ブロック番号一覧
-      const mode = getSelectedRangeMode();
+      // 対象ブロック番号リスト決定
+      const mode = getEncRangeMode();
       let targetBlocks = [];
       if (mode === 'all') {
-        for (let b = 0; b < totalBlocks; b++) targetBlocks.push(b);
+        targetBlocks = Array.from({ length: totalBlocks }, (_, i) => i);
       } else if (mode === 'range') {
-        const s = Math.max(0, Math.min(totalBlocks - 1, Number(encRangeStart.value) || 0));
-        const e = Math.max(s, Math.min(totalBlocks - 1, Number(encRangeEnd.value) || 0));
+        const s = Math.max(0, Math.min(totalBlocks - 1, parseInt(encRangeStart.value, 10) || 0));
+        const e = Math.max(s, Math.min(totalBlocks - 1, parseInt(encRangeEnd.value, 10) || 0));
         for (let b = s; b <= e; b++) targetBlocks.push(b);
-      } else if (mode === 'list') {
-        const parsed = encBlockList.value
-          .split(/[,\s]+/)
-          .map(v => parseInt(v.trim(), 10))
-          .filter(n => !isNaN(n) && n >= 0 && n < totalBlocks);
-        targetBlocks = Array.from(new Set(parsed)).sort((a, b) => a - b);
+      } else {
+        targetBlocks = parseBlockNumberList(encBlockList.value, totalBlocks - 1);
       }
 
-      // シャード送信キュー作成（インターリーブ対応）
-      const shardQueue = [];
-      const getBlockKM = (bId) => (bId === totalBlocks - 1)
-        ? { K: lastBlockK, M: lastBlockM }
-        : { K: blockSize, M: parityCount };
+      // 対象ブロックのデータ・パリティ総数集計
+      let selectedDataShards = 0;
+      let selectedParityShards = 0;
+      for (const bIdx of targetBlocks) {
+        const km = MQ2.getBlockKM(bIdx, totalBlocks, encState.payloadBytes.length, p.shardSize, p.k, p.m);
+        selectedDataShards += km.K;
+        selectedParityShards += km.M;
+      }
+      const totalShardsToSend = selectedDataShards + selectedParityShards;
 
-      if (useInterleave && targetBlocks.length > 1) {
-        // 最大16ブロック単位のウィンドウで横方向走査（バースト欠損を16ブロックへ分散）
-        const WINDOW = 16;
-        for (let w = 0; w < targetBlocks.length; w += WINDOW) {
-          const group = targetBlocks.slice(w, w + WINDOW);
+      // シャード送信順をフラット配列に構築（16ブロック・ウィンドウ単位でインターリーブ）
+      const queueBlocks = new Int32Array(totalShardsToSend);
+      const queueShards = new Uint8Array(totalShardsToSend);
+      let qPos = 0;
+
+      if (p.interleave && targetBlocks.length > 1) {
+        for (let w = 0; w < targetBlocks.length; w += INTERLEAVE_WINDOW) {
+          const group = targetBlocks.slice(w, w + INTERLEAVE_WINDOW);
           let maxShards = 0;
-          for (const bId of group) {
-            const { K, M } = getBlockKM(bId);
-            if (K + M > maxShards) maxShards = K + M;
+          for (const bIdx of group) {
+            const km = MQ2.getBlockKM(bIdx, totalBlocks, encState.payloadBytes.length, p.shardSize, p.k, p.m);
+            if (km.K + km.M > maxShards) maxShards = km.K + km.M;
           }
           for (let sIdx = 0; sIdx < maxShards; sIdx++) {
-            for (const bId of group) {
-              const { K, M } = getBlockKM(bId);
-              if (sIdx < K + M) {
-                shardQueue.push({ type: 'S', blockId: bId, shardIdx: sIdx });
+            for (const bIdx of group) {
+              const km = MQ2.getBlockKM(bIdx, totalBlocks, encState.payloadBytes.length, p.shardSize, p.k, p.m);
+              if (sIdx < km.K + km.M) {
+                queueBlocks[qPos] = bIdx;
+                queueShards[qPos] = sIdx;
+                qPos++;
               }
             }
           }
         }
       } else {
-        for (const bId of targetBlocks) {
-          const { K, M } = getBlockKM(bId);
-          for (let sIdx = 0; sIdx < K + M; sIdx++) {
-            shardQueue.push({ type: 'S', blockId: bId, shardIdx: sIdx });
+        for (const bIdx of targetBlocks) {
+          const km = MQ2.getBlockKM(bIdx, totalBlocks, encState.payloadBytes.length, p.shardSize, p.k, p.m);
+          for (let sIdx = 0; sIdx < km.K + km.M; sIdx++) {
+            queueBlocks[qPos] = bIdx;
+            queueShards[qPos] = sIdx;
+            qPos++;
           }
         }
       }
 
-      // フレーム組み立て（先頭・10フレームごと・末尾にメタデータを挿入）
-      const frames = [];
-      const slots = layout.count;
-      let qIdx = 0;
-      let fCount = 0;
-
-      while (qIdx < shardQueue.length) {
-        const frame = [];
-        if (fCount === 0 || fCount % 10 === 0) {
-          frame.push({ type: 'M' });
+      // フレーム計画構築（先頭・15フレームごと・末尾にManifest自動挿入）
+      const slots = p.layout.count;
+      const frameList = []; // 一時配列（要素数=フレーム数、28000程度）
+      let cursor = 0;
+      let fIdx = 0;
+      while (cursor < totalShardsToSend) {
+        const row = [];
+        if (fIdx === 0 || fIdx % 15 === 0) {
+          row.push(-1, 0); // Manifest
         }
-        while (frame.length < slots && qIdx < shardQueue.length) {
-          frame.push(shardQueue[qIdx++]);
+        while (row.length < slots * 2 && cursor < totalShardsToSend) {
+          row.push(queueBlocks[cursor], queueShards[cursor]);
+          cursor++;
         }
-        frames.push(frame);
-        fCount++;
+        frameList.push(row);
+        fIdx++;
       }
 
-      // 末尾にもメタデータを念のため含める
-      if (frames.length > 0) {
-        const lastFrame = frames[frames.length - 1];
-        const hasMeta = lastFrame.some(item => item.type === 'M');
-        if (!hasMeta) {
-          if (lastFrame.length < slots) {
-            lastFrame.push({ type: 'M' });
+      // 末尾フレームにもManifestを必ず含める
+      if (frameList.length > 0) {
+        const last = frameList[frameList.length - 1];
+        let hasManifest = false;
+        for (let i = 0; i < last.length; i += 2) {
+          if (last[i] === -1) { hasManifest = true; break; }
+        }
+        if (!hasManifest) {
+          if (last.length < slots * 2) {
+            last.push(-1, 0);
           } else {
-            frames.push([{ type: 'M' }]);
+            frameList.push([-1, 0]);
           }
         }
       }
 
-      encState.frames = frames;
-
-      // 統計計算
-      let totalParityShards = 0;
-      let selectedDataShards = 0;
-      for (const bId of targetBlocks) {
-        const { K, M } = getBlockKM(bId);
-        selectedDataShards += K;
-        totalParityShards += M;
+      // フラットInt32Arrayへパック
+      const frameCount = frameList.length;
+      const flat = new Int32Array(frameCount * slots * 2);
+      flat.fill(-2); // -2 = 空スロット
+      for (let f = 0; f < frameCount; f++) {
+        const row = frameList[f];
+        const base = f * slots * 2;
+        for (let i = 0; i < row.length; i++) {
+          flat[base + i] = row[i];
+        }
       }
 
-      const estSec = frames.length / fps;
-      const effSpeedKB = estSec > 0 ? ((selectedDataShards * chunkSize) / 1024) / estSec : 0;
+      encState.flatSlots = flat;
+      encState.frameCount = frameCount;
+
+      // 見積もり表示更新
+      const estSec = frameCount / p.fps;
+      const effSpeedKB = estSec > 0 ? ((selectedDataShards * p.shardSize) / 1024) / estSec : 0;
 
       document.getElementById('estSpeed').textContent = `${effSpeedKB.toFixed(1)} KB/s`;
       document.getElementById('estTime').textContent = formatDuration(estSec);
-      document.getElementById('estDataShards').textContent = selectedDataShards.toLocaleString();
-      document.getElementById('estParityShards').textContent = totalParityShards.toLocaleString();
+      document.getElementById('estFrames').textContent = frameCount.toLocaleString();
       document.getElementById('estBlocks').textContent = `${totalBlocks.toLocaleString()} (${targetBlocks.length.toLocaleString()})`;
-      document.getElementById('estFrames').textContent = frames.length.toLocaleString();
+      document.getElementById('estDataShards').textContent = selectedDataShards.toLocaleString();
+      document.getElementById('estParityShards').textContent = selectedParityShards.toLocaleString();
     }
 
-    encGzip.addEventListener('change', preparePayloadAndEstimate);
-    [encLayout, encChunkSize, encEcLevel, encFps, encFecRate, encBlockSize, encInterleave, encRangeStart, encRangeEnd, encBlockList].forEach(el => {
-      el.addEventListener('input', updateEncoderEstimate);
-      el.addEventListener('change', updateEncoderEstimate);
+    encGzip.addEventListener('change', prepareEncoderPayload);
+    [encLayout, encShardSize, encEcLevel, encFps, encBlockK, encFecRate, encInterleave, encRangeStart, encRangeEnd, encBlockList].forEach(el => {
+      el.addEventListener('input', updateEncoderPlan);
+      el.addEventListener('change', updateEncoderPlan);
     });
-    document.querySelectorAll('input[name="encRangeMode"]').forEach(radio => {
-      radio.addEventListener('change', () => {
-        const mode = getSelectedRangeMode();
+    document.querySelectorAll('input[name="encRangeMode"]').forEach(r => {
+      r.addEventListener('change', () => {
+        const mode = getEncRangeMode();
         encRangeInputs.classList.toggle('hidden', mode !== 'range');
         encListInputWrap.classList.toggle('hidden', mode !== 'list');
-        updateEncoderEstimate();
+        updateEncoderPlan();
       });
     });
 
-    /** 指定ブロックのデータシャード配列 (K個、各chunkSizeバイト・ゼロパディング済) を取得 */
-    function getDataShardsForBlock(blockId) {
-      const K = (blockId === encState.totalBlocks - 1) ? encState.lastBlockK : encState.blockSize;
-      const chunkSize = encState.chunkSize;
-      const baseShardIdx = blockId * encState.blockSize;
-      const shards = new Array(K);
-
-      for (let i = 0; i < K; i++) {
-        const globalIdx = baseShardIdx + i;
-        const start = globalIdx * chunkSize;
-        const end = Math.min(encState.payloadBytes.length, start + chunkSize);
-        const buf = new Uint8Array(chunkSize); // ゼロ初期化（末尾パディング）
+    /** 指定ブロックのデータシャード(K個)を切り出し（末尾ゼロパディング） */
+    function extractBlockDataShards(blockIdx) {
+      const km = MQ2.getBlockKM(blockIdx, encState.totalBlocks, encState.payloadBytes.length, encState.shardSize, encState.k, encState.m);
+      const shards = new Array(km.K);
+      const baseShard = blockIdx * encState.k;
+      const sSize = encState.shardSize;
+      for (let i = 0; i < km.K; i++) {
+        const start = (baseShard + i) * sSize;
+        const end = Math.min(encState.payloadBytes.length, start + sSize);
+        const buf = new Uint8Array(sSize);
         if (start < encState.payloadBytes.length) {
           buf.set(encState.payloadBytes.subarray(start, end), 0);
         }
         shards[i] = buf;
       }
-      return shards;
+      return { shards, km };
     }
 
-    /** 指定ブロックのパリティシャード配列を取得（LRUキャッシュ付きで省メモリ） */
-    function getParityShardsForBlock(blockId) {
-      if (encState.parityCache.has(blockId)) {
-        const cached = encState.parityCache.get(blockId);
-        encState.parityCache.delete(blockId);
-        encState.parityCache.set(blockId, cached);
-        return cached;
+    /**
+     * 16ブロック・ウィンドウ単位のオンデマンドパリティ取得
+     * ウィンドウが切り替わった瞬間に旧ウィンドウのパリティを全解放しメモリを極小維持
+     */
+    function getOnDemandParityShard(blockIdx, parityIdx) {
+      const winId = Math.floor(blockIdx / INTERLEAVE_WINDOW);
+      if (encState.activeWindowId !== winId) {
+        encState.windowParityMap.clear();
+        encState.activeWindowId = winId;
       }
-      const M = (blockId === encState.totalBlocks - 1) ? encState.lastBlockM : encState.parityCount;
-      const dataShards = getDataShardsForBlock(blockId);
-      const parities = CauchyRS.encodeBlock(dataShards, M);
-
-      if (encState.parityCache.size >= 32) {
-        const oldestKey = encState.parityCache.keys().next().value;
-        encState.parityCache.delete(oldestKey);
+      let parities = encState.windowParityMap.get(blockIdx);
+      if (!parities) {
+        const { shards, km } = extractBlockDataShards(blockIdx);
+        parities = CauchyRS.encodeBlock(shards, km.M);
+        encState.windowParityMap.set(blockIdx, parities);
       }
-      encState.parityCache.set(blockId, parities);
-      return parities;
+      return parities[parityIdx];
     }
 
-    /** 送信アイテムからMQF1テキストパケットを生成 */
-    function buildPacketString(item) {
-      if (item.type === 'M') {
-        const fileNameB64 = utf8ToBase64(encState.file.name);
-        return [
-          PROTOCOL_PREFIX, 'M', encState.sessionId, fileNameB64,
-          encState.file.size, encState.payloadBytes.length, encState.compressed ? 1 : 0,
-          encState.sha256, encState.chunkSize, encState.totalBlocks,
-          encState.blockSize, encState.parityCount, encState.lastBlockK, encState.lastBlockM
-        ].join('|');
-      }
+    /** フレーム番号からパケット文字列配列を生成 */
+    function buildFramePacketStrings(frameIdx) {
+      const slots = encState.slotsPerFrame;
+      const base = frameIdx * slots * 2;
+      const result = [];
+      let lastWinId = encState.activeWindowId;
 
-      const { blockId, shardIdx } = item;
-      const K = (blockId === encState.totalBlocks - 1) ? encState.lastBlockK : encState.blockSize;
-      let shardBytes;
-      if (shardIdx < K) {
-        const chunkSize = encState.chunkSize;
-        const globalIdx = blockId * encState.blockSize + shardIdx;
-        const start = globalIdx * chunkSize;
-        const end = Math.min(encState.payloadBytes.length, start + chunkSize);
-        shardBytes = new Uint8Array(chunkSize);
-        if (start < encState.payloadBytes.length) {
-          shardBytes.set(encState.payloadBytes.subarray(start, end), 0);
+      for (let s = 0; s < slots; s++) {
+        const bIdx = encState.flatSlots[base + s * 2];
+        const sIdx = encState.flatSlots[base + s * 2 + 1];
+        if (bIdx === -2) {
+          result.push(null);
+          continue;
         }
-      } else {
-        const parities = getParityShardsForBlock(blockId);
-        shardBytes = parities[shardIdx - K];
-      }
+        if (bIdx === -1) {
+          result.push(encState.manifestStr);
+          continue;
+        }
 
-      return `${PROTOCOL_PREFIX}|S|${encState.sessionId}|${blockId}|${shardIdx}|${uint8ToBase64(shardBytes)}`;
+        const km = MQ2.getBlockKM(bIdx, encState.totalBlocks, encState.payloadBytes.length, encState.shardSize, encState.k, encState.m);
+        let shardBytes;
+        if (sIdx < km.K) {
+          const start = (bIdx * encState.k + sIdx) * encState.shardSize;
+          const end = Math.min(encState.payloadBytes.length, start + encState.shardSize);
+          shardBytes = new Uint8Array(encState.shardSize);
+          if (start < encState.payloadBytes.length) {
+            shardBytes.set(encState.payloadBytes.subarray(start, end), 0);
+          }
+        } else {
+          shardBytes = getOnDemandParityShard(bIdx, sIdx - km.K);
+          lastWinId = Math.floor(bIdx / INTERLEAVE_WINDOW);
+        }
+        result.push(MQ2.encodeShard(encState.sessionId, bIdx, sIdx, shardBytes));
+      }
+      return { packetStrings: result, winId: lastWinId };
     }
 
     // =========================================================================
-    // 5. 全画面投影エンジン
+    // 9. 全画面投影エンジン（純白背景 #FFFFFF）
     // =========================================================================
     const projectionOverlay = document.getElementById('projectionOverlay');
     const countdownLayer = document.getElementById('countdownLayer');
@@ -1313,6 +1820,7 @@
     const projCtx = projectionCanvas.getContext('2d', { alpha: false });
     const projFrameText = document.getElementById('projFrameText');
     const projElapsedText = document.getElementById('projElapsedText');
+    const projWindowText = document.getElementById('projWindowText');
     const projProgressBar = document.getElementById('projProgressBar');
     const btnProjPause = document.getElementById('btnProjPause');
     const btnProjExit = document.getElementById('btnProjExit');
@@ -1320,82 +1828,28 @@
     function resizeProjectionCanvas() {
       const parent = projectionCanvas.parentElement;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      projectionCanvas.width = Math.floor(parent.clientWidth * dpr);
-      projectionCanvas.height = Math.floor(parent.clientHeight * dpr);
-      if (encState.isProjecting && encState.frames.length > 0 && countdownLayer.classList.contains('hidden')) {
+      projectionCanvas.width = Math.max(320, Math.floor(parent.clientWidth * dpr));
+      projectionCanvas.height = Math.max(200, Math.floor(parent.clientHeight * dpr));
+      if (encState.isProjecting && encState.frameCount > 0 && countdownLayer.classList.contains('hidden')) {
         drawProjectionFrame(encState.currentFrameIdx);
       }
     }
     window.addEventListener('resize', resizeProjectionCanvas);
 
-    /** 黒背景上に、各QRコードを白余白（クワイエットゾーン）付きで高コントラスト描画 */
     function drawProjectionFrame(frameIdx) {
-      const frameItems = encState.frames[frameIdx];
-      if (!frameItems) return;
+      const p = getValidatedEncParams();
+      const { packetStrings, winId } = buildFramePacketStrings(frameIdx);
+      renderQRGridToCanvas(projectionCanvas, projCtx, packetStrings, p.layout, p.ecLevel, 0.02);
 
-      const w = projectionCanvas.width;
-      const h = projectionCanvas.height;
-      const layout = parseLayout(encLayout.value);
-      const ecLevel = encEcLevel.value;
-
-      // 黒背景でクリア
-      projCtx.fillStyle = '#000000';
-      projCtx.fillRect(0, 0, w, h);
-
-      const cellW = w / layout.cols;
-      const cellH = h / layout.rows;
-
-      frameItems.forEach((item, slot) => {
-        const col = slot % layout.cols;
-        const row = Math.floor(slot / layout.cols);
-        const text = buildPacketString(item);
-
-        try {
-          const qr = qrcode(0, ecLevel);
-          qr.addData(text, 'Byte');
-          qr.make();
-
-          const moduleCount = qr.getModuleCount();
-          const quiet = 3; // 白余白（3モジュール分）
-          const totalModules = moduleCount + quiet * 2;
-          const avail = Math.min(cellW, cellH) * 0.94;
-          const modulePx = Math.floor(avail / totalModules);
-          if (modulePx < 1) return;
-
-          const boxSize = totalModules * modulePx;
-          const boxX = Math.floor(col * cellW + (cellW - boxSize) / 2);
-          const boxY = Math.floor(row * cellH + (cellH - boxSize) / 2);
-
-          // 白い背景ボックス（クワイエットゾーン込み）
-          projCtx.fillStyle = '#FFFFFF';
-          projCtx.fillRect(boxX, boxY, boxSize, boxSize);
-
-          // 黒いQRモジュール
-          const offsetX = boxX + quiet * modulePx;
-          const offsetY = boxY + quiet * modulePx;
-          projCtx.fillStyle = '#000000';
-          for (let r = 0; r < moduleCount; r++) {
-            for (let c = 0; c < moduleCount; c++) {
-              if (qr.isDark(r, c)) {
-                projCtx.fillRect(offsetX + c * modulePx, offsetY + r * modulePx, modulePx, modulePx);
-              }
-            }
-          }
-        } catch (err) {
-          console.error('QR生成エラー:', err);
-        }
-      });
-
-      const total = encState.frames.length;
-      projFrameText.textContent = `Frame ${frameIdx + 1} / ${total}`;
-      projProgressBar.style.width = `${((frameIdx + 1) / total) * 100}%`;
-      const elapsedSec = (Date.now() - encState.startTimeMs) / 1000;
-      projElapsedText.textContent = formatMMSS(elapsedSec);
+      projFrameText.textContent = `Frame ${frameIdx + 1} / ${encState.frameCount}`;
+      projProgressBar.style.width = `${((frameIdx + 1) / encState.frameCount) * 100}%`;
+      projElapsedText.textContent = formatMMSS((Date.now() - encState.startTimeMs) / 1000);
+      if (winId >= 0) projWindowText.textContent = `Win #${winId}`;
     }
 
     function startProjectionLoop() {
-      const fps = Number(encFps.value);
-      const intervalMs = Math.max(50, Math.round(1000 / fps));
+      const p = getValidatedEncParams();
+      const intervalMs = Math.max(50, Math.round(1000 / p.fps));
       encState.currentFrameIdx = 0;
       encState.isPaused = false;
       encState.startTimeMs = Date.now();
@@ -1405,7 +1859,7 @@
       encState.timerId = setInterval(() => {
         if (encState.isPaused) return;
         encState.currentFrameIdx++;
-        if (encState.currentFrameIdx >= encState.frames.length) {
+        if (encState.currentFrameIdx >= encState.frameCount) {
           if (encLoop.checked) {
             encState.currentFrameIdx = 0;
           } else {
@@ -1431,6 +1885,8 @@
       if (encState.countdownTimerId) clearInterval(encState.countdownTimerId);
       encState.timerId = null;
       encState.countdownTimerId = null;
+      encState.windowParityMap.clear();
+      encState.activeWindowId = -1;
       projectionOverlay.classList.add('hidden');
       countdownLayer.classList.add('hidden');
       if (document.fullscreenElement) {
@@ -1442,7 +1898,7 @@
     btnProjExit.addEventListener('click', stopProjection);
 
     btnStartEncode.addEventListener('click', async () => {
-      if (!encState.frames.length) {
+      if (!encState.frameCount) {
         showToast('送信するブロックがありません。範囲設定を確認してください。', 'warn');
         return;
       }
@@ -1453,7 +1909,7 @@
         if (projectionOverlay.requestFullscreen) {
           await projectionOverlay.requestFullscreen();
         }
-      } catch (e) { /* フルスクリーン拒否時もオーバーレイで継続 */ }
+      } catch (e) { /* フルスクリーン非許可時もオーバーレイで続行 */ }
 
       resizeProjectionCanvas();
 
@@ -1491,25 +1947,199 @@
     });
 
     // =========================================================================
-    // 6. 受信モード (Decoder) ロジック
+    // 10. ローカル自己検証（現在の設定で Canvas描画 -> デコード -> FEC復元 -> SHA-256検証）
+    // =========================================================================
+    const btnLocalSelfTest = document.getElementById('btnLocalSelfTest');
+    const localTestResult = document.getElementById('localTestResult');
+
+    btnLocalSelfTest.addEventListener('click', async () => {
+      btnLocalSelfTest.disabled = true;
+      localTestResult.classList.remove('hidden');
+      localTestResult.className = 'rounded-xl border border-slate-700 bg-slate-950 p-3.5 text-xs space-y-1 font-mono text-slate-300';
+      localTestResult.textContent = '自己検証を実行中（Canvas描画 → ハイブリッドデコード → 欠損FEC復元）...';
+
+      const t0 = performance.now();
+      try {
+        const p = getValidatedEncParams();
+        // 1ブロック分のテストデータ生成（端数込み）
+        const testLen = p.k * p.shardSize - Math.floor(p.shardSize / 3);
+        const testData = new Uint8Array(testLen);
+        for (let i = 0; i < testLen; i++) testData[i] = (i * 131 + 17) & 0xff;
+        const origHash = await sha256Digest(testData);
+        const sessionId = 0x12345678;
+
+        // データシャード & パリティ生成
+        const dataShards = [];
+        for (let i = 0; i < p.k; i++) {
+          const buf = new Uint8Array(p.shardSize);
+          const start = i * p.shardSize;
+          const end = Math.min(testLen, start + p.shardSize);
+          if (start < testLen) buf.set(testData.subarray(start, end), 0);
+          dataShards.push(buf);
+        }
+        const parities = CauchyRS.encodeBlock(dataShards, p.m);
+        const allShards = dataShards.concat(parities);
+
+        const manifestStr = MQ2.encodeManifest({
+          sessionId,
+          origSize: testLen,
+          payloadSize: testLen,
+          isGzip: false,
+          shardSize: p.shardSize,
+          k: p.k,
+          m: p.m,
+          totalBlocks: 1,
+          sha256Bytes: origHash.bytes,
+          fileName: 'self_test.bin'
+        });
+
+        // 全パケット作成（先頭にManifest）
+        const allPackets = [manifestStr];
+        for (let sIdx = 0; sIdx < allShards.length; sIdx++) {
+          allPackets.push(MQ2.encodeShard(sessionId, 0, sIdx, allShards[sIdx]));
+        }
+
+        // 1920x1080（4x2時は3840x2160）オフスクリーンキャンバスで描画＆デコード
+        const testW = p.layout.cols >= 4 ? 2560 : 1920;
+        const testH = p.layout.cols >= 4 ? 1440 : 1080;
+        const simCanvas = document.createElement('canvas');
+        simCanvas.width = testW;
+        simCanvas.height = testH;
+        const simCtx = simCanvas.getContext('2d', { alpha: false });
+
+        const simCrop = document.createElement('canvas');
+        const simCropCtx = simCrop.getContext('2d', { willReadFrequently: true });
+
+        let totalCells = 0;
+        let okCells = 0;
+        let nativeHits = 0;
+        let jsqrHits = 0;
+        let decodedManifest = null;
+        const recvMap = new Map();
+
+        const slots = p.layout.count;
+        const totalSimFrames = Math.ceil(allPackets.length / slots);
+
+        for (let f = 0; f < totalSimFrames; f++) {
+          const slice = allPackets.slice(f * slots, (f + 1) * slots);
+          renderQRGridToCanvas(simCanvas, simCtx, slice, p.layout, p.ecLevel, 0.02);
+
+          const padX = Math.floor(testW * 0.02);
+          const padY = Math.floor(testH * 0.02);
+          const cellW = (testW - padX * 2) / p.layout.cols;
+          const cellH = (testH - padY * 2) / p.layout.rows;
+
+          for (let s = 0; s < slice.length; s++) {
+            const col = s % p.layout.cols;
+            const row = Math.floor(s / p.layout.cols);
+            const sx = Math.max(0, Math.floor(padX + col * cellW - cellW * 0.02));
+            const sy = Math.max(0, Math.floor(padY + row * cellH - cellH * 0.02));
+            const sw = Math.min(testW - sx, Math.ceil(cellW * 1.04));
+            const sh = Math.min(testH - sy, Math.ceil(cellH * 1.04));
+
+            simCrop.width = sw;
+            simCrop.height = sh;
+            simCropCtx.drawImage(simCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
+
+            totalCells++;
+            const res = await HybridQR.decodeCellCanvas(simCrop, simCropCtx);
+            if (res.ok) {
+              okCells++;
+              if (res.engine === 'native') nativeHits++;
+              else jsqrHits++;
+              if (res.packet.type === 0) decodedManifest = res.packet;
+              else if (res.packet.type === 1) recvMap.set(res.packet.shardIdx, res.packet.data);
+            }
+          }
+          // UIスレッドに譲る
+          await new Promise(r => setTimeout(r, 0));
+        }
+
+        if (!decodedManifest) throw new Error('Manifestの読み取りに失敗しました');
+
+        // M > 0 の場合、意図的に先頭データシャードを M 枚破棄してFEC復元を実測
+        const dropCount = Math.min(p.m, Math.max(0, recvMap.size - p.k));
+        for (let d = 0; d < dropCount; d++) {
+          recvMap.delete(d);
+        }
+
+        if (recvMap.size < p.k) {
+          throw new Error(`読み取り不足: ${recvMap.size}/${p.k}（シャードサイズを下げるかグリッドを縮小してください）`);
+        }
+
+        const { dataShards: recovered } = CauchyRS.decodeBlock(recvMap, p.k, p.m, p.shardSize);
+        const restored = new Uint8Array(testLen);
+        let offset = 0;
+        for (let i = 0; i < p.k; i++) {
+          const remain = testLen - offset;
+          if (remain <= 0) break;
+          const copyLen = Math.min(recovered[i].length, remain);
+          restored.set(recovered[i].subarray(0, copyLen), offset);
+          offset += copyLen;
+        }
+        const restoredHash = await sha256Digest(restored);
+        const hashOk = restoredHash.hex === origHash.hex;
+        const elapsed = ((performance.now() - t0) / 1000).toFixed(2);
+
+        if (!hashOk) throw new Error('復元後のSHA-256ハッシュが一致しませんでした');
+
+        localTestResult.className = 'rounded-xl border border-emerald-600/60 bg-emerald-950/30 p-3.5 text-xs space-y-1 font-mono text-emerald-200';
+        localTestResult.innerHTML = `
+          <div class="font-bold text-emerald-400">✓ ローカル自己検証 成功 (${elapsed}秒)</div>
+          <div>・解像度: ${testW}×${testH} / グリッド: ${p.layout.cols}×${p.layout.rows} / ${p.shardSize}B (${p.ecLevel})</div>
+          <div>・セル認識: ${okCells}/${totalCells} (${Math.round((okCells / totalCells) * 100)}%) [Native:${nativeHits} / jsQR:${jsqrHits}]</div>
+          <div>・FEC検証: データ${dropCount}枚を強制欠損 → GF(256)復元 → SHA-256完全一致</div>
+        `;
+      } catch (err) {
+        localTestResult.className = 'rounded-xl border border-rose-600/60 bg-rose-950/30 p-3.5 text-xs space-y-1 font-mono text-rose-200';
+        localTestResult.textContent = `✗ 自己検証失敗: ${err.message}`;
+      } finally {
+        btnLocalSelfTest.disabled = false;
+      }
+    });
+
+    // =========================================================================
+    // 11. 受信モード (Decoder) ロジック & ブロック完成時即時メモリ解放
     // =========================================================================
     const decState = {
       sessionId: null,
-      meta: null, // { fileName, origSize, compSize, isGzip, sha256, chunkSize, totalBlocks, blockSize, parityCount, lastBlockK, lastBlockM }
-      blocks: new Map(), // blockId -> Map<shardIdx, Uint8Array>
-      totalRecognizedShards: 0,
+      meta: null,
+      // ブロック管理: totalBlocks確定後は配列として保持
+      // 各要素: { status: 'empty'|'partial'|'complete'|'rescued', shards: Map|null, completedData: Uint8Array|null }
+      blockSlots: [],
+      // Manifest受信前の先行シャード一時バッファ: Map<blockIdx, Map<shardIdx, Uint8Array>>
+      pendingShards: new Map(),
+      // 統計
+      completedCount: 0,
+      rescuedCount: 0,
+      newShardsCount: 0,
+      crcErrors: 0,
+      cellsScanned: 0,
+      cellsSucceeded: 0,
+      // 制御
       videoQueue: [],
       isDecoding: false,
       isPaused: false,
       cancelRequested: false,
+      hasPreviewImage: false,
+      lastCellStatuses: [], // 'new' | 'dup' | 'fail'
       restoredBlob: null,
       restoredName: ''
     };
 
     const decDropZone = document.getElementById('decDropZone');
     const decFileInput = document.getElementById('decFileInput');
+    const decSeekOptions = document.getElementById('decSeekOptions');
+    const decPlayOptions = document.getElementById('decPlayOptions');
+    const decSeekStep = document.getElementById('decSeekStep');
+    const decSeekStepVal = document.getElementById('decSeekStepVal');
+    const decSmartSkip = document.getElementById('decSmartSkip');
+    const decPlayRate = document.getElementById('decPlayRate');
     const decLayout = document.getElementById('decLayout');
-    const decStep = document.getElementById('decStep');
+    const decMarginPct = document.getElementById('decMarginPct');
+    const decMarginPctVal = document.getElementById('decMarginPctVal');
+    const decBottomBarPct = document.getElementById('decBottomBarPct');
+    const decBottomBarPctVal = document.getElementById('decBottomBarPctVal');
     const btnPauseDecode = document.getElementById('btnPauseDecode');
     const btnCancelDecode = document.getElementById('btnCancelDecode');
     const btnResetDecoder = document.getElementById('btnResetDecoder');
@@ -1526,6 +2156,40 @@
     const workCtx = workCanvas.getContext('2d', { willReadFrequently: true });
     const cropCanvas = document.getElementById('cropCanvas');
     const cropCtx = cropCanvas.getContext('2d', { willReadFrequently: true });
+
+    // 解析モード・スライダーUIイベント
+    document.querySelectorAll('input[name="decMode"]').forEach(r => {
+      r.addEventListener('change', () => {
+        const mode = document.querySelector('input[name="decMode"]:checked').value;
+        decSeekOptions.classList.toggle('hidden', mode !== 'seek');
+        decPlayOptions.classList.toggle('hidden', mode !== 'play');
+      });
+    });
+
+    decSeekStep.addEventListener('input', () => {
+      decSeekStepVal.textContent = `${Number(decSeekStep.value).toFixed(2)} 秒`;
+    });
+
+    function redrawPreviewOverlayOnly() {
+      if (!decState.hasPreviewImage) return;
+      const vw = workCanvas.width;
+      const vh = workCanvas.height;
+      decPreviewCtx.drawImage(workCanvas, 0, 0, vw, vh);
+      drawGridOverlayOnPreview(vw, vh, decState.lastCellStatuses);
+    }
+
+    decMarginPct.addEventListener('input', () => {
+      decMarginPctVal.textContent = `${decMarginPct.value}%`;
+      redrawPreviewOverlayOnly();
+    });
+    decBottomBarPct.addEventListener('input', () => {
+      decBottomBarPctVal.textContent = `${decBottomBarPct.value}%`;
+      redrawPreviewOverlayOnly();
+    });
+    decLayout.addEventListener('change', () => {
+      decState.lastCellStatuses = [];
+      redrawPreviewOverlayOnly();
+    });
 
     decDropZone.addEventListener('click', () => decFileInput.click());
     decDropZone.addEventListener('dragover', (e) => {
@@ -1557,58 +2221,208 @@
       }
     }
 
-    function getDecBlockKM(blockId) {
-      if (!decState.meta) return { K: 0, M: 0 };
-      if (blockId === decState.meta.totalBlocks - 1) {
-        return { K: decState.meta.lastBlockK, M: decState.meta.lastBlockM };
-      }
-      return { K: decState.meta.blockSize, M: decState.meta.parityCount };
+    function isDecoderComplete() {
+      return decState.meta !== null && decState.completedCount === decState.meta.totalBlocks;
     }
 
-    function isAllBlocksReady() {
-      if (!decState.meta || decState.meta.totalBlocks <= 0) return false;
-      for (let b = 0; b < decState.meta.totalBlocks; b++) {
-        const { K } = getDecBlockKM(b);
-        const bMap = decState.blocks.get(b);
-        if (!bMap || bMap.size < K) return false;
+    /** Manifest受信時の初期化と先行シャードのマージ */
+    function initBlocksFromManifest(meta) {
+      decState.meta = meta;
+      decState.blockSlots = Array.from({ length: meta.totalBlocks }, () => ({
+        status: 'empty',
+        shards: new Map(),
+        completedData: null
+      }));
+      decState.completedCount = 0;
+      decState.rescuedCount = 0;
+
+      // 先行して受信していたシャードを流し込む
+      for (const [bIdx, sMap] of decState.pendingShards.entries()) {
+        for (const [sIdx, data] of sMap.entries()) {
+          storeShardIntoBlock(bIdx, sIdx, data);
+        }
       }
-      return true;
+      decState.pendingShards.clear();
+      showToast(`Manifest検出: ${meta.fileName} (${meta.totalBlocks}ブロック)`, 'success');
     }
 
-    async function processVideoQueue() {
-      if (decState.isDecoding) return;
-      decState.isDecoding = true;
-      decState.isPaused = false;
-      decState.cancelRequested = false;
-      btnPauseDecode.disabled = false;
-      btnCancelDecode.disabled = false;
-      btnPauseDecode.textContent = '一時停止';
-
-      while (decState.videoQueue.length > 0 && !decState.cancelRequested) {
-        const file = decState.videoQueue.shift();
-        await decodeSingleVideo(file);
-        if (isAllBlocksReady()) break;
+    /**
+     * シャードをブロックへ格納。
+     * K枚到達した瞬間にGF(256)復元＆結合を行い、パリティ・個別シャードMapを即解放する（42MB最適化）
+     * 戻り値: 'new' | 'dup'
+     */
+    function storeShardIntoBlock(blockIdx, shardIdx, data) {
+      if (!decState.meta) {
+        let sMap = decState.pendingShards.get(blockIdx);
+        if (!sMap) {
+          sMap = new Map();
+          decState.pendingShards.set(blockIdx, sMap);
+        }
+        if (sMap.has(shardIdx)) return 'dup';
+        sMap.set(shardIdx, data);
+        decState.newShardsCount++;
+        return 'new';
       }
 
-      decState.isDecoding = false;
-      btnPauseDecode.disabled = true;
-      btnCancelDecode.disabled = true;
+      const m = decState.meta;
+      if (blockIdx >= m.totalBlocks) return 'dup';
+      if (data.length !== m.shardSize) return 'dup';
 
-      if (decState.cancelRequested) {
-        decStatusText.textContent = '解析キャンセル';
-        decState.videoQueue = [];
-      } else if (isAllBlocksReady()) {
-        decStatusText.textContent = '全ブロック復元可能！GF(256)デコード実行中...';
-        updateDecoderUI();
-        await new Promise(r => setTimeout(r, 30));
-        await assembleAndVerify();
-      } else {
-        decStatusText.textContent = '解析終了（一部ブロック不足あり）';
-        updateDecoderUI();
+      const slot = decState.blockSlots[blockIdx];
+      if (slot.status === 'complete' || slot.status === 'rescued') {
+        return 'dup';
+      }
+
+      const km = MQ2.getBlockKM(blockIdx, m.totalBlocks, m.payloadSize, m.shardSize, m.k, m.m);
+      if (shardIdx >= km.K + km.M) return 'dup';
+      if (slot.shards.has(shardIdx)) return 'dup';
+
+      slot.shards.set(shardIdx, data);
+      slot.status = 'partial';
+      decState.newShardsCount++;
+
+      // ブロック完成判定 → 即座にデコード・結合・パリティ解放
+      if (slot.shards.size >= km.K) {
+        try {
+          const { dataShards, usedFec } = CauchyRS.decodeBlock(slot.shards, km.K, km.M, m.shardSize);
+          const blockByteOffset = blockIdx * m.k * m.shardSize;
+          const expectedBlockBytes = Math.min(km.K * m.shardSize, Math.max(0, m.payloadSize - blockByteOffset));
+          const merged = new Uint8Array(expectedBlockBytes);
+          let off = 0;
+          for (let i = 0; i < km.K && off < expectedBlockBytes; i++) {
+            const copyLen = Math.min(dataShards[i].length, expectedBlockBytes - off);
+            merged.set(dataShards[i].subarray(0, copyLen), off);
+            off += copyLen;
+          }
+          slot.completedData = merged;
+          // パリティおよび個別シャードを即座に解放
+          slot.shards.clear();
+          slot.shards = null;
+          slot.status = usedFec ? 'rescued' : 'complete';
+          decState.completedCount++;
+          if (usedFec) decState.rescuedCount++;
+        } catch (err) {
+          console.error(`Block ${blockIdx} FEC decode error:`, err);
+        }
+      }
+
+      return 'new';
+    }
+
+    /** パース済みMQ2パケットをセッションへ反映 */
+    function ingestDecodedPacket(pkt) {
+      if (decState.sessionId !== null && decState.sessionId !== pkt.sessionId) {
+        return 'dup'; // 別セッションは無視
+      }
+      if (decState.sessionId === null) {
+        decState.sessionId = pkt.sessionId;
+      }
+
+      if (pkt.type === 0) {
+        if (!decState.meta) {
+          initBlocksFromManifest(pkt);
+          return 'new';
+        }
+        return 'dup';
+      }
+
+      if (pkt.type === 1) {
+        return storeShardIntoBlock(pkt.blockIdx, pkt.shardIdx, pkt.data);
+      }
+
+      return 'dup';
+    }
+
+    /** プレビューCanvasにグリッドとセル状態枠線を描画 */
+    function drawGridOverlayOnPreview(vw, vh, statuses) {
+      const layout = parseLayout(decLayout.value);
+      const margin = Number(decMarginPct.value) / 100;
+      const bottomCut = Number(decBottomBarPct.value) / 100;
+
+      const padX = Math.floor(vw * margin);
+      const padTop = Math.floor(vh * margin);
+      const padBottom = Math.floor(vh * (margin + bottomCut));
+      const usableW = Math.max(10, vw - padX * 2);
+      const usableH = Math.max(10, vh - padTop - padBottom);
+      const cellW = usableW / layout.cols;
+      const cellH = usableH / layout.rows;
+
+      const lw = Math.max(3, Math.floor(vw / 360));
+      decPreviewCtx.lineWidth = lw;
+
+      for (let r = 0; r < layout.rows; r++) {
+        for (let c = 0; c < layout.cols; c++) {
+          const idx = r * layout.cols + c;
+          const st = statuses[idx];
+          if (st === 'new') decPreviewCtx.strokeStyle = '#22c55e';      // 緑=新規成功
+          else if (st === 'dup') decPreviewCtx.strokeStyle = '#3b82f6'; // 青=既取得
+          else if (st === 'fail') decPreviewCtx.strokeStyle = '#ef4444'; // 赤=読取失敗
+          else decPreviewCtx.strokeStyle = '#38bdf8';                    // ガイド待機
+
+          const x = padX + c * cellW;
+          const y = padTop + r * cellH;
+          decPreviewCtx.strokeRect(x + lw, y + lw, cellW - lw * 2, cellH - lw * 2);
+        }
       }
     }
 
-    /** タイムアウト付き動画シーク（破損fMP4フレームでのハング防止） */
+    /** 現在の動画フレーム（workCanvas描画済）の全セルを解析 */
+    async function analyzeCurrentWorkFrame(vw, vh) {
+      const layout = parseLayout(decLayout.value);
+      const margin = Number(decMarginPct.value) / 100;
+      const bottomCut = Number(decBottomBarPct.value) / 100;
+
+      const padX = Math.floor(vw * margin);
+      const padTop = Math.floor(vh * margin);
+      const padBottom = Math.floor(vh * (margin + bottomCut));
+      const usableW = Math.max(10, vw - padX * 2);
+      const usableH = Math.max(10, vh - padTop - padBottom);
+      const cellW = usableW / layout.cols;
+      const cellH = usableH / layout.rows;
+      const extraX = cellW * 0.03;
+      const extraY = cellH * 0.03;
+
+      const cellStatuses = new Array(layout.count).fill('fail');
+      let newInFrame = 0;
+      let dupInFrame = 0;
+
+      for (let r = 0; r < layout.rows; r++) {
+        for (let c = 0; c < layout.cols; c++) {
+          const idx = r * layout.cols + c;
+          const sx = Math.max(0, Math.floor(padX + c * cellW - extraX));
+          const sy = Math.max(0, Math.floor(padTop + r * cellH - extraY));
+          const sw = Math.min(vw - sx, Math.ceil(cellW + extraX * 2));
+          const sh = Math.min(vh - sy, Math.ceil(cellH + extraY * 2));
+
+          cropCanvas.width = sw;
+          cropCanvas.height = sh;
+          cropCtx.drawImage(workCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
+
+          decState.cellsScanned++;
+          const res = await HybridQR.decodeCellCanvas(cropCanvas, cropCtx);
+          if (res.ok) {
+            decState.cellsSucceeded++;
+            const ingestResult = ingestDecodedPacket(res.packet);
+            cellStatuses[idx] = ingestResult;
+            if (ingestResult === 'new') newInFrame++;
+            else dupInFrame++;
+          } else {
+            if (res.crcError) decState.crcErrors++;
+            cellStatuses[idx] = 'fail';
+          }
+        }
+      }
+
+      decState.lastCellStatuses = cellStatuses;
+      decState.hasPreviewImage = true;
+      decPreviewCtx.drawImage(workCanvas, 0, 0, vw, vh);
+      drawGridOverlayOnPreview(vw, vh, cellStatuses);
+      updateDecoderUI();
+
+      return { newInFrame, dupInFrame };
+    }
+
+    /** タイムアウト付き安全シーク */
     function seekVideoSafe(videoEl, time, timeoutMs = 1500) {
       return new Promise((resolve) => {
         let settled = false;
@@ -1629,87 +2443,104 @@
       });
     }
 
-    async function decodeSingleVideo(file) {
+    async function processVideoQueue() {
+      if (decState.isDecoding) return;
+      decState.isDecoding = true;
+      decState.isPaused = false;
+      decState.cancelRequested = false;
+      btnPauseDecode.disabled = false;
+      btnCancelDecode.disabled = false;
+      btnPauseDecode.textContent = '一時停止';
+
+      while (decState.videoQueue.length > 0 && !decState.cancelRequested) {
+        const file = decState.videoQueue.shift();
+        const mode = document.querySelector('input[name="decMode"]:checked').value;
+        if (mode === 'play') {
+          await decodeVideoContinuous(file);
+        } else {
+          await decodeVideoPrecisionSeek(file);
+        }
+        if (isDecoderComplete()) break;
+      }
+
+      decState.isDecoding = false;
+      btnPauseDecode.disabled = true;
+      btnCancelDecode.disabled = true;
+
+      if (decState.cancelRequested) {
+        decStatusText.textContent = '解析を中止しました';
+        decState.videoQueue = [];
+        updateDecoderUI();
+      } else if (isDecoderComplete()) {
+        decStatusText.textContent = '全ブロック完了！ファイル結合・SHA-256検証中...';
+        updateDecoderUI();
+        await new Promise(r => setTimeout(r, 20));
+        await finalizeAndVerifyFile();
+      } else {
+        decStatusText.textContent = '解析終了（一部ブロック不足あり）';
+        updateDecoderUI();
+      }
+    }
+
+    /** モードA: 精密シーク解析（既完了連続時の高速スキップ付き） */
+    async function decodeVideoPrecisionSeek(file) {
       const url = URL.createObjectURL(file);
-      decStatusText.textContent = `読み込み中: ${file.name}`;
+      decStatusText.textContent = `読込中: ${file.name}`;
 
       try {
-        await new Promise((resolve, reject) => {
-          const onMeta = () => { cleanup(); resolve(); };
-          const onErr = () => { cleanup(); reject(new Error('動画の読み込みに失敗しました')); };
-          const cleanup = () => {
-            hiddenVideo.removeEventListener('loadedmetadata', onMeta);
-            hiddenVideo.removeEventListener('error', onErr);
-          };
-          hiddenVideo.addEventListener('loadedmetadata', onMeta);
-          hiddenVideo.addEventListener('error', onErr);
-          hiddenVideo.src = url;
-        });
-
+        await loadVideoMetadata(url);
         const duration = hiddenVideo.duration;
         const vw = hiddenVideo.videoWidth;
         const vh = hiddenVideo.videoHeight;
-        if (!vw || !vh || !isFinite(duration)) {
-          throw new Error('有効な動画フレームを取得できませんでした');
-        }
+        setupWorkCanvases(vw, vh);
 
-        workCanvas.width = vw;
-        workCanvas.height = vh;
-        decPreviewCanvas.width = vw;
-        decPreviewCanvas.height = vh;
-        decPreviewPlaceholder.classList.add('hidden');
+        let t = 0;
+        let consecutiveDupFrames = 0;
+        let skipMultiplier = 1;
 
-        const step = Number(decStep.value);
-        let currentTime = 0;
-
-        while (currentTime <= duration && !decState.cancelRequested) {
+        while (t <= duration && !decState.cancelRequested) {
           while (decState.isPaused && !decState.cancelRequested) {
-            await new Promise(r => setTimeout(r, 150));
+            await new Promise(r => setTimeout(r, 120));
           }
           if (decState.cancelRequested) break;
 
-          await seekVideoSafe(hiddenVideo, Math.min(currentTime, duration));
-          decVideoTime.textContent = `${currentTime.toFixed(2)}s / ${duration.toFixed(2)}s`;
-          decSeekBar.style.width = `${Math.min(100, (currentTime / duration) * 100)}%`;
-          decStatusText.textContent = `解析中: ${file.name}`;
+          await seekVideoSafe(hiddenVideo, Math.min(t, duration));
+          decVideoTime.textContent = `${t.toFixed(2)}s / ${duration.toFixed(2)}s`;
+          decSeekBar.style.width = `${Math.min(100, (t / Math.max(0.01, duration)) * 100)}%`;
 
           workCtx.drawImage(hiddenVideo, 0, 0, vw, vh);
-          decPreviewCtx.drawImage(hiddenVideo, 0, 0, vw, vh);
+          const { newInFrame, dupInFrame } = await analyzeCurrentWorkFrame(vw, vh);
 
-          const layout = parseLayout(decLayout.value);
-          const cellW = vw / layout.cols;
-          const cellH = vh / layout.rows;
-          const marginX = cellW * 0.04;
-          const marginY = cellH * 0.04;
+          if (isDecoderComplete()) break;
 
-          for (let r = 0; r < layout.rows; r++) {
-            for (let c = 0; c < layout.cols; c++) {
-              const sx = Math.max(0, Math.floor(c * cellW - marginX));
-              const sy = Math.max(0, Math.floor(r * cellH - marginY));
-              const sw = Math.min(vw - sx, Math.ceil(cellW + marginX * 2));
-              const sh = Math.min(vh - sy, Math.ceil(cellH + marginY * 2));
+          const baseStep = Number(decSeekStep.value);
+          const smartSkip = decSmartSkip.checked;
 
-              cropCanvas.width = sw;
-              cropCanvas.height = sh;
-              cropCtx.drawImage(workCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
-
-              const imgData = cropCtx.getImageData(0, 0, sw, sh);
-              const code = jsQR(imgData.data, sw, sh, { inversionAttempts: 'dontInvert' });
-
-              decPreviewCtx.lineWidth = Math.max(3, Math.floor(vw / 320));
-              if (code && code.data && handleDecodedPacket(code.data)) {
-                decPreviewCtx.strokeStyle = '#22c55e';
-              } else {
-                decPreviewCtx.strokeStyle = '#ef4444';
-              }
-              decPreviewCtx.strokeRect(c * cellW + 4, r * cellH + 4, cellW - 8, cellH - 8);
+          if (smartSkip && newInFrame === 0 && dupInFrame > 0 && decState.meta) {
+            consecutiveDupFrames++;
+            if (consecutiveDupFrames >= 3) {
+              skipMultiplier = Math.min(4, skipMultiplier + 0.5);
+              decStatusText.textContent = `高速スキップ中 (${skipMultiplier.toFixed(1)}x): ${file.name}`;
+            } else {
+              decStatusText.textContent = `精密シーク中: ${file.name}`;
             }
+            t += baseStep * skipMultiplier;
+          } else {
+            // スキップ中に新規シャードを検知した場合は少し巻き戻して取りこぼし防止
+            if (skipMultiplier > 1 && newInFrame > 0) {
+              const rewind = baseStep * (skipMultiplier - 1);
+              t = Math.max(0, t - rewind);
+              skipMultiplier = 1;
+              consecutiveDupFrames = 0;
+              decStatusText.textContent = `新規検出・精密スキャン復帰: ${file.name}`;
+              continue;
+            }
+            skipMultiplier = 1;
+            consecutiveDupFrames = 0;
+            decStatusText.textContent = `精密シーク中: ${file.name}`;
+            t += baseStep;
           }
 
-          updateDecoderUI();
-          if (isAllBlocksReady()) break;
-
-          currentTime += step;
           await new Promise(r => setTimeout(r, 0));
         }
       } catch (err) {
@@ -1720,73 +2551,132 @@
       }
     }
 
-    /** MQF1パケットをパースして格納 */
-    function handleDecodedPacket(text) {
-      if (!text.startsWith(`${PROTOCOL_PREFIX}|`)) return false;
-      const parts = text.split('|');
-      const kind = parts[1];
-      const sessionId = parts[2];
+    /** モードB: 連続再生解析（requestVideoFrameCallback 優先、非対応時は rAF） */
+    async function decodeVideoContinuous(file) {
+      const url = URL.createObjectURL(file);
+      decStatusText.textContent = `読込中: ${file.name}`;
 
-      if (!sessionId) return false;
-      if (decState.sessionId && decState.sessionId !== sessionId) {
-        return false; // 別セッションのQRは無視
+      try {
+        await loadVideoMetadata(url);
+        const duration = hiddenVideo.duration;
+        const vw = hiddenVideo.videoWidth;
+        const vh = hiddenVideo.videoHeight;
+        setupWorkCanvases(vw, vh);
+
+        hiddenVideo.currentTime = 0;
+        hiddenVideo.playbackRate = Number(decPlayRate.value) || 2;
+        decStatusText.textContent = `連続再生解析中 (${hiddenVideo.playbackRate}x): ${file.name}`;
+
+        await new Promise((resolve) => {
+          let busy = false;
+          let finished = false;
+          const hasRVFC = typeof hiddenVideo.requestVideoFrameCallback === 'function';
+
+          const finish = () => {
+            if (finished) return;
+            finished = true;
+            hiddenVideo.pause();
+            resolve();
+          };
+
+          const onEnded = () => finish();
+          hiddenVideo.addEventListener('ended', onEnded, { once: true });
+
+          const scheduleNext = () => {
+            if (finished) return;
+            if (hasRVFC) {
+              hiddenVideo.requestVideoFrameCallback(onFrame);
+            } else {
+              requestAnimationFrame(onFrame);
+            }
+          };
+
+          const onFrame = async () => {
+            if (finished) return;
+            if (decState.cancelRequested || isDecoderComplete()) {
+              finish();
+              return;
+            }
+
+            if (decState.isPaused) {
+              if (!hiddenVideo.paused) hiddenVideo.pause();
+              setTimeout(scheduleNext, 120);
+              return;
+            } else if (hiddenVideo.paused && !hiddenVideo.ended) {
+              hiddenVideo.playbackRate = Number(decPlayRate.value) || 2;
+              hiddenVideo.play().catch(() => {});
+            }
+
+            const cur = hiddenVideo.currentTime;
+            decVideoTime.textContent = `${cur.toFixed(2)}s / ${duration.toFixed(2)}s`;
+            decSeekBar.style.width = `${Math.min(100, (cur / Math.max(0.01, duration)) * 100)}%`;
+
+            if (!busy && hiddenVideo.readyState >= 2) {
+              busy = true;
+              workCtx.drawImage(hiddenVideo, 0, 0, vw, vh);
+              await analyzeCurrentWorkFrame(vw, vh);
+              busy = false;
+              if (isDecoderComplete()) {
+                finish();
+                return;
+              }
+            }
+
+            if (hiddenVideo.ended || cur >= duration - 0.02) {
+              finish();
+            } else {
+              scheduleNext();
+            }
+          };
+
+          hiddenVideo.play().then(() => {
+            scheduleNext();
+          }).catch((err) => {
+            showToast(`連続再生開始エラー: ${err.message}（精密シーク解析をお試しください）`, 'warn');
+            finish();
+          });
+        });
+      } catch (err) {
+        console.error(err);
+        showToast(`${file.name}: ${err.message}`, 'error');
+      } finally {
+        hiddenVideo.pause();
+        URL.revokeObjectURL(url);
       }
-
-      if (kind === 'M' && parts.length >= 14) {
-        if (!decState.sessionId) decState.sessionId = sessionId;
-        if (!decState.meta) {
-          try {
-            decState.meta = {
-              fileName: base64ToUtf8(parts[3]),
-              origSize: parseInt(parts[4], 10),
-              compSize: parseInt(parts[5], 10),
-              isGzip: parts[6] === '1',
-              sha256: parts[7],
-              chunkSize: parseInt(parts[8], 10),
-              totalBlocks: parseInt(parts[9], 10),
-              blockSize: parseInt(parts[10], 10),
-              parityCount: parseInt(parts[11], 10),
-              lastBlockK: parseInt(parts[12], 10),
-              lastBlockM: parseInt(parts[13], 10)
-            };
-            showToast(`メタデータ検出: ${decState.meta.fileName}`, 'success');
-          } catch (e) {
-            return false;
-          }
-        }
-        return true;
-      }
-
-      if (kind === 'S' && parts.length >= 6) {
-        const blockId = parseInt(parts[3], 10);
-        const shardIdx = parseInt(parts[4], 10);
-        const payloadB64 = parts[5];
-        if (isNaN(blockId) || isNaN(shardIdx) || blockId < 0 || shardIdx < 0) return false;
-
-        if (!decState.sessionId) decState.sessionId = sessionId;
-
-        let bMap = decState.blocks.get(blockId);
-        if (!bMap) {
-          bMap = new Map();
-          decState.blocks.set(blockId, bMap);
-        }
-        if (!bMap.has(shardIdx)) {
-          try {
-            bMap.set(shardIdx, base64ToUint8(payloadB64));
-            decState.totalRecognizedShards++;
-          } catch (e) {
-            return false;
-          }
-        }
-        return true;
-      }
-
-      return false;
     }
 
-    /** 受信UI・統計・ブロックマップを更新 */
+    function loadVideoMetadata(url) {
+      return new Promise((resolve, reject) => {
+        const onMeta = () => { cleanup(); resolve(); };
+        const onErr = () => { cleanup(); reject(new Error('動画ファイルの読み込みに失敗しました')); };
+        const cleanup = () => {
+          hiddenVideo.removeEventListener('loadedmetadata', onMeta);
+          hiddenVideo.removeEventListener('error', onErr);
+        };
+        hiddenVideo.addEventListener('loadedmetadata', onMeta);
+        hiddenVideo.addEventListener('error', onErr);
+        hiddenVideo.src = url;
+      });
+    }
+
+    function setupWorkCanvases(vw, vh) {
+      if (!vw || !vh) throw new Error('有効な解像度を取得できませんでした');
+      workCanvas.width = vw;
+      workCanvas.height = vh;
+      decPreviewCanvas.width = vw;
+      decPreviewCanvas.height = vh;
+      decPreviewPlaceholder.classList.add('hidden');
+    }
+
+    /** 受信UI・統計・ブロック状態マップ更新 */
     function updateDecoderUI() {
-      document.getElementById('statShards').textContent = decState.totalRecognizedShards.toLocaleString();
+      const rate = decState.cellsScanned > 0
+        ? ((decState.cellsSucceeded / decState.cellsScanned) * 100).toFixed(1)
+        : '--';
+      document.getElementById('statReadRate').textContent = `${rate}%`;
+      document.getElementById('statRescued').textContent = decState.rescuedCount.toLocaleString();
+      document.getElementById('statCrcErr').textContent = decState.crcErrors.toLocaleString();
+      document.getElementById('statShards').textContent = decState.newShardsCount.toLocaleString();
 
       if (!decState.meta) {
         document.getElementById('decMetaStatus').textContent = '未受信';
@@ -1805,51 +2695,35 @@
       document.getElementById('decMetaStatus').className = 'font-semibold text-emerald-400';
       document.getElementById('decFileName').textContent = m.fileName;
       document.getElementById('decFileSize').textContent = `${formatBytes(m.origSize)} / ${m.isGzip ? 'gzip圧縮' : '無圧縮'}`;
-      document.getElementById('decFecInfo').textContent = `K=${m.blockSize} + M=${m.parityCount} (${m.totalBlocks}ブロック)`;
+      document.getElementById('decFecInfo').textContent = `K=${m.k} + M=${m.m} / ${m.shardSize}B`;
 
-      let readyBlocks = 0;
-      let rescuedBlocks = 0;
-      let totalLostDataInReady = 0;
-      const missingBlocks = [];
-
-      for (let b = 0; b < m.totalBlocks; b++) {
-        const { K } = getDecBlockKM(b);
-        const bMap = decState.blocks.get(b);
-        const count = bMap ? bMap.size : 0;
-
-        if (count >= K) {
-          readyBlocks++;
-          let missingData = 0;
-          for (let i = 0; i < K; i++) {
-            if (!bMap.has(i)) missingData++;
-          }
-          if (missingData > 0) {
-            rescuedBlocks++;
-            totalLostDataInReady += missingData;
-          }
-        } else {
-          missingBlocks.push(b);
-        }
-      }
-
-      const pct = m.totalBlocks > 0 ? Math.floor((readyBlocks / m.totalBlocks) * 100) : 0;
-      document.getElementById('decBlockProgressText').textContent = `${readyBlocks} / ${m.totalBlocks} (${pct}%)`;
+      const pct = m.totalBlocks > 0 ? Math.floor((decState.completedCount / m.totalBlocks) * 100) : 0;
+      document.getElementById('decBlockProgressText').textContent = `${decState.completedCount} / ${m.totalBlocks} (${pct}%)`;
       document.getElementById('decBlockProgressBar').style.width = `${pct}%`;
-      document.getElementById('statRescued').textContent = rescuedBlocks.toLocaleString();
-      document.getElementById('statLostData').textContent = totalLostDataInReady.toLocaleString();
 
-      const showMissing = !decState.isDecoding && missingBlocks.length > 0;
+      const missing = getMissingBlockIndices();
+      const showMissing = !decState.isDecoding && missing.length > 0;
       const missingBox = document.getElementById('decMissingBox');
       missingBox.classList.toggle('hidden', !showMissing);
       if (showMissing) {
         document.getElementById('decMissingSummary').textContent =
-          `${missingBlocks.length} ブロックが不足しています。番号をコピーして送信側の「不足ブロック再送」で追加録画してください。`;
+          `${missing.length} ブロックが不足しています。番号をコピーして送信側の「不足ブロック番号リスト」で再録画→追加ドロップしてください。`;
       }
 
       drawBlockMap();
     }
 
-    /** ブロックごとの復元状況をCanvasに描画 */
+    function getMissingBlockIndices() {
+      if (!decState.meta) return [];
+      const missing = [];
+      for (let b = 0; b < decState.meta.totalBlocks; b++) {
+        const st = decState.blockSlots[b].status;
+        if (st !== 'complete' && st !== 'rescued') missing.push(b);
+      }
+      return missing;
+    }
+
+    /** ブロック状態マップ描画（完了=緑、FEC救済=シアン、一部受信=黄、未受信=グレー/解析終了後不足=赤） */
     function drawBlockMap() {
       const w = decMapCanvas.width;
       const h = decMapCanvas.height;
@@ -1864,57 +2738,40 @@
       const cellW = w / cols;
       const cellH = h / rows;
       const gap = cellW > 5 ? 1 : 0;
+      const stoppedWithMissing = !decState.isDecoding && decState.cellsScanned > 0;
 
       for (let b = 0; b < total; b++) {
         const col = b % cols;
         const row = Math.floor(b / cols);
-        const { K } = getDecBlockKM(b);
-        const bMap = decState.blocks.get(b);
-        const count = bMap ? bMap.size : 0;
+        const st = decState.blockSlots[b].status;
 
-        let color = '#334155'; // 未受信（グレー）
-        if (count >= K) {
-          let allDataPresent = true;
-          for (let i = 0; i < K; i++) {
-            if (!bMap.has(i)) { allDataPresent = false; break; }
-          }
-          color = allDataPresent ? '#22c55e' : '#22d3ee'; // 緑=全データ済 / シアン=FEC復元
-        } else if (count > 0) {
-          color = '#f43f5e'; // 赤=受信不足
-        }
+        let color = stoppedWithMissing ? '#ef4444' : '#334155'; // 未受信(グレー) / 停止後不足(赤)
+        if (st === 'complete') color = '#22c55e';      // 緑
+        else if (st === 'rescued') color = '#22d3ee';  // シアン
+        else if (st === 'partial') color = '#eab308';  // 黄
 
         decMapCtx.fillStyle = color;
         decMapCtx.fillRect(col * cellW, row * cellH, Math.max(1, cellW - gap), Math.max(1, cellH - gap));
       }
     }
 
-    /** 全ブロックをGF(256)デコードして結合・展開・SHA-256検証 */
-    async function assembleAndVerify() {
+    /** 全ブロック結合・gzip解凍・SHA-256検証 */
+    async function finalizeAndVerifyFile() {
       try {
         const m = decState.meta;
-        const compBuf = new Uint8Array(m.compSize);
-        let writeOffset = 0;
-        let rescuedCount = 0;
+        const payload = new Uint8Array(m.payloadSize);
+        let offset = 0;
 
         for (let b = 0; b < m.totalBlocks; b++) {
-          const { K, M } = getDecBlockKM(b);
-          const bMap = decState.blocks.get(b);
-          const { dataShards, usedFec } = CauchyRS.decodeBlock(bMap, K, M, m.chunkSize);
-          if (usedFec) rescuedCount++;
-
-          for (let i = 0; i < K; i++) {
-            const remain = m.compSize - writeOffset;
-            if (remain <= 0) break;
-            const shard = dataShards[i];
-            const copyLen = Math.min(shard.length, remain);
-            compBuf.set(shard.subarray(0, copyLen), writeOffset);
-            writeOffset += copyLen;
-          }
+          const data = decState.blockSlots[b].completedData;
+          if (!data) throw new Error(`ブロック ${b} のデータが見つかりません`);
+          payload.set(data, offset);
+          offset += data.length;
         }
 
-        const finalBytes = m.isGzip ? await gzipDecompress(compBuf) : compBuf;
-        const calcHash = await sha256Hex(finalBytes);
-        const match = calcHash === m.sha256;
+        const finalBytes = m.isGzip ? await gzipDecompress(payload) : payload;
+        const digest = await sha256Digest(finalBytes);
+        const match = digest.hex === m.sha256Hex;
 
         decState.restoredBlob = new Blob([finalBytes], { type: 'application/octet-stream' });
         decState.restoredName = m.fileName;
@@ -1923,17 +2780,17 @@
         const badge = document.getElementById('decVerifyBadge');
         resultBox.classList.remove('hidden');
         document.getElementById('decMissingBox').classList.add('hidden');
-        document.getElementById('decResultHash').textContent = `SHA-256: ${calcHash}`;
+        document.getElementById('decResultHash').textContent = `SHA-256: ${digest.hex}`;
 
         if (match) {
           badge.className = 'text-xs font-bold text-emerald-400 flex items-center gap-2';
-          badge.innerHTML = `<span>✓ SHA-256完全一致・復元成功（FEC救済: ${rescuedCount}ブロック）</span>`;
+          badge.textContent = `✓ SHA-256 完全一致・復元成功（FEC自動救済: ${decState.rescuedCount}ブロック）`;
           decStatusText.textContent = '復元完了（SHA-256完全一致）';
-          showToast(`復元成功！FECで ${rescuedCount} ブロックの欠損を自動救済しました`, 'success');
+          showToast(`復元成功！${decState.rescuedCount}ブロックをFECで自動救済しました`, 'success');
         } else {
           badge.className = 'text-xs font-bold text-rose-400 flex items-center gap-2';
-          badge.innerHTML = '<span>✗ 警告: SHA-256ハッシュ不一致（データが破損している可能性があります）</span>';
-          decStatusText.textContent = 'ハッシュ不一致';
+          badge.textContent = '✗ 警告: SHA-256ハッシュが一致しませんでした';
+          decStatusText.textContent = 'SHA-256不一致';
           showToast('警告: SHA-256ハッシュが一致しませんでした', 'error');
         }
       } catch (err) {
@@ -1943,16 +2800,11 @@
       }
     }
 
-    // 不足ブロック番号をコピー
+    // 不足ブロック番号コピー（ハイフン圧縮形式）
     document.getElementById('btnCopyMissing').addEventListener('click', () => {
-      if (!decState.meta) return;
-      const missing = [];
-      for (let b = 0; b < decState.meta.totalBlocks; b++) {
-        const { K } = getDecBlockKM(b);
-        const bMap = decState.blocks.get(b);
-        if (!bMap || bMap.size < K) missing.push(b);
-      }
-      copyTextToClipboard(missing.join(', '));
+      const missing = getMissingBlockIndices();
+      if (!missing.length) return;
+      copyTextToClipboard(compressBlockNumberList(missing));
     });
 
     // 復元ファイルダウンロード
@@ -1982,9 +2834,17 @@
       if (decState.isDecoding) decState.cancelRequested = true;
       decState.sessionId = null;
       decState.meta = null;
-      decState.blocks.clear();
-      decState.totalRecognizedShards = 0;
+      decState.blockSlots = [];
+      decState.pendingShards.clear();
+      decState.completedCount = 0;
+      decState.rescuedCount = 0;
+      decState.newShardsCount = 0;
+      decState.crcErrors = 0;
+      decState.cellsScanned = 0;
+      decState.cellsSucceeded = 0;
       decState.videoQueue = [];
+      decState.hasPreviewImage = false;
+      decState.lastCellStatuses = [];
       decState.restoredBlob = null;
       decState.restoredName = '';
 
@@ -1995,10 +2855,8 @@
       decVideoTime.textContent = '0.00s / 0.00s';
       decSeekBar.style.width = '0%';
       decStatusText.textContent = '待機中';
-      document.getElementById('statRescued').textContent = '0';
-      document.getElementById('statLostData').textContent = '0';
       updateDecoderUI();
-      showToast('受信データをリセットしました', 'info');
+      showToast('受信セッションをリセットしました', 'info');
     });
   </script>
 </body>
